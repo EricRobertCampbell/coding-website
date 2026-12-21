@@ -69,7 +69,7 @@ export const stackCardInteractiveClass =
   `${stackCardClass} transition duration-150 hover:border-fuchsia-400 hover:bg-amber-50/70 focus-within:border-fuchsia-500 focus-within:bg-amber-50 focus-within:ring-4 focus-within:ring-amber-300`;
 
 export const knowledgeCardClass =
-  "rounded-2xl border border-sky-200 bg-sky-50 p-3 shadow-sm";
+  "rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-sm leading-snug";
 
 export const studyCardClass =
   "mx-auto w-full max-w-xl rounded-3xl border-2 border-sky-300 bg-white p-8 text-left shadow-xl shadow-sky-100";

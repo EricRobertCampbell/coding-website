@@ -247,16 +247,19 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
           </p>
         ) : null}
         <h2 className="mb-2 text-xl font-black">Cards in this stack</h2>
-        <ul className="mb-6 grid gap-3 sm:grid-cols-2">
+        <ul className="mb-4 grid items-start gap-1 sm:grid-cols-2 lg:grid-cols-3">
           {loaderData.cards.length === 0 ? (
             <li>No cards have been added yet.</li>
           ) : (
             loaderData.cards.map((item) => (
-              <li key={item.id} className={knowledgeCardClass}>
-                <span className="block font-semibold">
+              <li
+                key={item.id}
+                className={`${knowledgeCardClass} flex min-w-0 flex-wrap items-baseline gap-x-1.5`}
+              >
+                <span className="font-semibold">
                   {item.frontText || "(no front text yet)"}
                 </span>
-                <span className="mt-1 block text-slate-600">
+                <span className="text-slate-600">
                   {item.backText || "(no back text yet)"}
                 </span>
               </li>
