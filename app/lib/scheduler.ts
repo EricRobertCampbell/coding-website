@@ -17,9 +17,10 @@ export function weightedCounts(results: ReviewResult[], now: Date) {
   let successes = 0;
   let failures = 0;
   for (const review of results) {
-    const differenceInDays = Math.floor(
-      (now.getTime() - review.date.getTime()) / MILLISECONDS_PER_DAY,
-    );
+    const then = review.date instanceof Date ? review.date.getTime() : Date.parse(String(review.date));
+    const differenceInDays = Number.isFinite(then)
+      ? Math.floor((now.getTime() - then) / MILLISECONDS_PER_DAY)
+      : 0;
     const weightedAmount = (1 - DAILY_FORGETTING) ** Math.max(0, differenceInDays);
     if (review.result) {
       successes += weightedAmount;
@@ -50,8 +51,8 @@ export function sampleBeta(
   beta: number,
   rng: () => number = Math.random,
 ) {
-  const x = sampleGamma(alpha, rng);
-  const y = sampleGamma(beta, rng);
+  const x = sampleGamma(safeShape(alpha), rng);
+  const y = sampleGamma(safeShape(beta), rng);
   const total = x + y;
   if (total <= 0) {
     return 0.5;
@@ -110,21 +111,30 @@ function defaultSample(alpha: number, beta: number) {
   return sampleBeta(alpha, beta);
 }
 
+function safeShape(shape: number) {
+  return Number.isFinite(shape) && shape > 0 ? shape : 1;
+}
+
 function sampleGamma(shape: number, rng: () => number): number {
   if (shape < 1) {
     return sampleGamma(shape + 1, rng) * rng() ** (1 / shape);
   }
   const d = shape - 1 / 3;
   const c = 1 / Math.sqrt(9 * d);
-  while (true) {
+  for (let attempt = 0; attempt < 10_000; attempt += 1) {
     let x = 0;
     let v = 0;
+    let inner = 0;
     do {
       x = sampleNormal(rng);
       v = 1 + c * x;
-    } while (v <= 0);
+      inner += 1;
+    } while (v <= 0 && inner < 100);
+    if (v <= 0) {
+      continue;
+    }
     v = v ** 3;
-    const u = rng();
+    const u = Math.max(rng(), Number.MIN_VALUE);
     if (u < 1 - 0.0331 * x ** 4) {
       return d * v;
     }
@@ -132,6 +142,7 @@ function sampleGamma(shape: number, rng: () => number): number {
       return d * v;
     }
   }
+  return shape;
 }
 
 function sampleNormal(rng: () => number) {

@@ -31,7 +31,7 @@ The card selector must follow [multiplication-table-flashcards `utility.js`](htt
 7. **Requested.** Each stack lists which parts of which outcomes it targets.
 8. **Requested.** Roles are Admin, Teacher, and Public. Admin controls everything. Teacher controls everything within a set of classes. Public controls little.
 9. **Requested.** The site works without a teacher. Public users can turn stages on and off, and nothing else.
-10. **Requested.** A learner can compare themselves to others in the class, to no one, or globally. Comparison shows names and ranks.
+10. **Requested.** A learner can compare themselves to others in the class, to no one, or globally. Comparison is an email list first, then ranks.
 11. **Requested.** A minor appears in public comparison only as an anonymized version of their name.
 12. **Requested.** Card creation follows the Anki paradigm and flow. Cards can use text, images, and sound.
 13. **Requested.** The first visit shows introductory text, then login.
@@ -81,7 +81,7 @@ The card selector must follow [multiplication-table-flashcards `utility.js`](htt
 5. The default new-card grant is 20 per logged-in calendar day. The default older-card cap is 400 per day.
 6. Caps may be lowered or raised by the learner, within admin-set bounds if an admin later sets them. Until then, the learner’s own caps apply, defaulting to 20 and 400.
 7. A public user may toggle stages and may not use teacher or admin controls.
-8. Public comparison shows names and ranks. A minor’s public name is anonymized. Class comparison may show class display names to members of that class.
+8. Comparison shows emails and ranks, with the ranked list first. A minor’s public comparison entry is anonymized and does not show the email. Class comparison may show class emails to members of that class.
 9. Anyone named in requirement 26 may pay for one person or a group.
 10. The site can be used without a teacher and without a payment.
 
@@ -98,7 +98,7 @@ The card selector must follow [multiplication-table-flashcards `utility.js`](htt
 9. Older cards appear only when selected by the scheduler, and no more than the older-card cap are studied in a day.
 10. Per-course caps limit new and older cards for that stack.
 11. A public stack can be linked to a curriculum outcome such as classification 3.1, and the stack lists the outcomes it targets.
-12. Comparison can be set to class, none, or global, and shows names and ranks. A minor in global comparison appears under an anonymized name.
+12. Comparison can be set to class, none, or global, and shows emails and ranks with the list first. A minor in global comparison appears under an anonymized name.
 13. A public user can toggle stages and cannot open teacher or admin controls.
 14. A teacher can manage only their classes. An admin can manage users, classes, stacks, and stages.
 15. A payer can start a CAD checkout for one person or a group when Helcim credentials are present. Card data is collected by HelcimPay.js, not by this site’s forms.

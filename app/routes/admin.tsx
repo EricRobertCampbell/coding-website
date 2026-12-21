@@ -39,8 +39,13 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Admin({ loaderData }: Route.ComponentProps) {
   return (
-    <Shell title="Admin" user={loaderData.user}>
+    <Shell title="Administration of the whole library" user={loaderData.user}>
       <Panel>
+        <p className="mb-4">
+          An administrator may change every role and may open or close a stage
+          for the whole site. A public learner controls little; a teacher
+          controls the classes they keep. Please change a role with care.
+        </p>
         <h2 className="mb-3 text-xl font-black">Roles</h2>
         {loaderData.profiles.map((item) => {
           const account = loaderData.users.find((row) => row.id === item.userId);
@@ -52,15 +57,19 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
               <select className={inputClass} name="role" defaultValue={item.role}>
                 <option value="public">Public</option>
                 <option value="teacher">Teacher</option>
-                <option value="admin">Admin</option>
+                <option value="admin">Administrator</option>
               </select>
               <button className={buttonClass} type="submit">
-                Save role
+                Save this role
               </button>
             </Form>
           );
         })}
         <h2 className="mb-3 mt-6 text-xl font-black">Site stages</h2>
+        <p className="mb-3">
+          Closing a stage here removes it for every account until you open it
+          again. Learners may still turn an open stage off for themselves.
+        </p>
         {loaderData.stages.map((item) => (
           <Form method="post" key={item.key} className="mb-3">
             <input type="hidden" name="intent" value="stage" />
@@ -70,7 +79,7 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
               {item.label}
             </label>
             <button className={buttonClass} type="submit">
-              Save stage
+              Save this stage
             </button>
           </Form>
         ))}

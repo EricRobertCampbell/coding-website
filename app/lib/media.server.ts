@@ -16,7 +16,7 @@ export async function saveCardFile(file: File) {
       : null;
   if (!kind) {
     throw new Error(
-      "Use a JPEG, PNG, GIF, WebP, MP3, WAV, OGG, or MP4 file, then upload again.",
+      "Please use a JPEG, PNG, GIF, WebP, MP3, WAV, OGG, or MP4 file, then upload again.",
     );
   }
   await mkdir("uploads", { recursive: true });

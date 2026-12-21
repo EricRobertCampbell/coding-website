@@ -46,15 +46,16 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Something went wrong";
-  let details = "Go back home and try again. If this keeps happening, sign out and sign in.";
+  let message = "Something unexpected occurred";
+  let details =
+    "Please return home and try again. If this continues, sign out and sign in once more.";
 
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "Page not found" : "Request failed";
+    message = error.status === 404 ? "That page could not be found." : "The request could not be completed.";
     details =
       typeof error.data === "string" && error.data
         ? error.data
-        : "Check the address, then return home or open Stacks.";
+        : "Please check the address, then return home or open Stacks.";
   } else if (error instanceof Error) {
     details = error.message;
   }
@@ -64,7 +65,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       <h1 className="text-3xl font-black">{message}</h1>
       <p className="mt-3">{details}</p>
       <p className="mt-4">
-        <a href="/">Home</a>
+        <a href="/">Return home</a>
       </p>
     </main>
   );

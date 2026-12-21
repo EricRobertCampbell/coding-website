@@ -23,21 +23,21 @@ export function Shell({
                 <Link to="/study">Study</Link>
                 <Link to="/stacks">Stacks</Link>
                 <Link to="/classes">Classes</Link>
-                <Link to="/compare">Compare</Link>
+                <Link to="/compare">Progress</Link>
                 <Link to="/curriculum">Curriculum</Link>
                 <Link to="/stages">Stages</Link>
                 <Link to="/pay">Pay</Link>
-                {user.role === "admin" ? <Link to="/admin">Admin</Link> : null}
+                {user.role === "admin" ? <Link to="/admin">Administration</Link> : null}
                 <Form method="post" action="/logout">
                   <button className="rounded-full bg-fuchsia-600 px-3 py-1 text-white" type="submit">
-                    Log out
+                    Sign out
                   </button>
                 </Form>
               </>
             ) : (
               <>
-                <Link to="/login">Log in</Link>
-                <Link to="/signup">Sign up</Link>
+                <Link to="/login">Sign in</Link>
+                <Link to="/signup">Join us</Link>
               </>
             )}
           </nav>
@@ -59,16 +59,25 @@ export function Panel({ children }: { children: React.ReactNode }) {
   );
 }
 
+export const stackCardClass =
+  "rounded-2xl border-2 border-fuchsia-200 bg-white p-4 shadow-md shadow-fuchsia-100";
+
+export const knowledgeCardClass =
+  "rounded-2xl border border-sky-200 bg-sky-50 p-3 shadow-sm";
+
 export function Field({
   label,
+  hint,
   children,
 }: {
   label: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
     <label className="mb-4 block text-sm font-semibold text-slate-700">
       <span className="mb-1 block">{label}</span>
+      {hint ? <span className="mb-1 block font-medium text-slate-600">{hint}</span> : null}
       {children}
     </label>
   );

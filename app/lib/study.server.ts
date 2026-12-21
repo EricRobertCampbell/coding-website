@@ -36,7 +36,7 @@ export async function applyDailyGrant(userId: string, now = new Date()) {
     .where(eq(profile.userId, userId))
     .limit(1);
   if (!current) {
-    throw new Error("Profile missing. Sign out and sign in again.");
+    throw new Error("Your profile could not be found. Please sign out and sign in again.");
   }
   const grant = grantForLogin({
     today,
@@ -54,6 +54,26 @@ export async function applyDailyGrant(userId: string, now = new Date()) {
   return { today, granted };
 }
 
+export async function cardsByLikelihood(
+  userId: string,
+  stackId: string,
+  now = new Date(),
+) {
+  const db = await getDb();
+  const cards = await db.select().from(card).where(eq(card.stackId, stackId));
+  const estimated = [];
+  for (const current of cards) {
+    const results = await reviewsFor(userId, current.id);
+    const counts = weightedCounts(results, now);
+    estimated.push({
+      ...current,
+      title: current.frontText,
+      latent: betaMean(counts.successes, counts.failures),
+    });
+  }
+  return estimated;
+}
+
 export async function latentStats(userId: string, now = new Date()) {
   const db = await getDb();
   const stacks = await studyableStacks(userId);
@@ -61,8 +81,10 @@ export async function latentStats(userId: string, now = new Date()) {
   for (const item of stacks) {
     const cards = await db.select().from(card).where(eq(card.stackId, item.id));
     const scores = [];
+    let reviewCount = 0;
     for (const current of cards) {
       const results = await reviewsFor(userId, current.id);
+      reviewCount += results.length;
       const counts = weightedCounts(results, now);
       scores.push(betaMean(counts.successes, counts.failures));
     }
@@ -74,6 +96,7 @@ export async function latentStats(userId: string, now = new Date()) {
           ? 0.5
           : scores.reduce((sum, value) => sum + value, 0) / scores.length,
       cardCount: cards.length,
+      reviewCount,
     });
   }
   return stats;
@@ -172,7 +195,7 @@ export async function recordReview({
     .limit(1);
   if (!ownedCard) {
     throw new Error(
-      "That card is no longer available. Return to study setup and choose another stack.",
+      "That card is no longer available. Please return to study setup and choose another stack.",
     );
   }
   const previous = await reviewsFor(userId, cardId);
@@ -186,7 +209,7 @@ export async function recordReview({
   });
   const [currentCard] = await db.select().from(card).where(eq(card.id, cardId)).limit(1);
   if (!currentCard) {
-    throw new Error("That card is no longer available. Return to study setup and choose another stack.");
+    throw new Error("That card is no longer available. Please return to study setup and choose another stack.");
   }
   const day = await ensureStudyDay(userId, today);
   await db

@@ -20,7 +20,10 @@ export async function action({ request }: Route.ActionArgs) {
   const password = String(form.get("password") ?? "");
   const isMinor = form.get("isMinor") === "on";
   if (password.length < 8) {
-    return { error: "Use a password with at least 8 characters, then try again." };
+    return {
+      error:
+        "Please choose a password of at least 8 characters, then try again.",
+    };
   }
   const auth = await getAuth();
   try {
@@ -31,7 +34,7 @@ export async function action({ request }: Route.ActionArgs) {
     if (!response.ok) {
       return {
         error:
-          "That account could not be created. Try a different email, or log in if you already have an account.",
+          "That account could not be created. Please try a different email, or sign in if you already have an account.",
       };
     }
     const db = await getDb();
@@ -50,23 +53,38 @@ export async function action({ request }: Route.ActionArgs) {
   } catch {
     return {
       error:
-        "Sign up failed. Check the form and try again, or log in if you already have an account.",
+        "Registration could not be completed. Please check the form and try again, or sign in if you already have an account.",
     };
   }
 }
 
 export default function Signup({ actionData }: Route.ComponentProps) {
   return (
-    <Shell title="Create an account">
+    <Shell title="Create your Bright Cards account">
       <Panel>
+        <p className="mb-4">
+          A new account lets you study, keep stacks, and join a class by
+          invitation. If you are under 18, please say so: in public comparison,
+          a younger learner appears only under anonymized initials, never under
+          an email address.
+        </p>
         <Form method="post">
-          <Field label="Name">
+          <Field
+            label="Your name"
+            hint="This is the name you will see on your own account. Public comparison still lists learners by email, except for a minor."
+          >
             <input className={inputClass} name="name" required />
           </Field>
-          <Field label="Email">
+          <Field
+            label="Email address"
+            hint="Comparison lists use this email, so choose the address you wish others to recognize."
+          >
             <input className={inputClass} type="email" name="email" required />
           </Field>
-          <Field label="Password">
+          <Field
+            label="Password"
+            hint="Please use at least 8 characters, and keep this password to yourself."
+          >
             <input className={inputClass} type="password" name="password" required minLength={8} />
           </Field>
           <label className="mb-4 flex items-center gap-2 font-semibold">
@@ -79,11 +97,11 @@ export default function Signup({ actionData }: Route.ComponentProps) {
             </p>
           ) : null}
           <button className={buttonClass} type="submit">
-            Sign up
+            Create the account and begin
           </button>
         </Form>
         <p className="mt-4">
-          Already have an account? <Link to="/login">Log in</Link>
+          Already a member? <Link to="/login">Sign in</Link>
         </p>
       </Panel>
     </Shell>

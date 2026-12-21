@@ -281,6 +281,45 @@ export const cardOutcome = pgTable(
   (table) => [primaryKey({ columns: [table.cardId, table.outcomeId] })],
 );
 
+export const stackCurriculum = pgTable(
+  "stack_curriculum",
+  {
+    stackId: text("stack_id")
+      .notNull()
+      .references(() => stack.id, { onDelete: "cascade" }),
+    curriculumId: text("curriculum_id")
+      .notNull()
+      .references(() => curriculum.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.stackId, table.curriculumId] })],
+);
+
+export const cardSetCurriculum = pgTable(
+  "card_set_curriculum",
+  {
+    cardSetId: text("card_set_id")
+      .notNull()
+      .references(() => cardSet.id, { onDelete: "cascade" }),
+    curriculumId: text("curriculum_id")
+      .notNull()
+      .references(() => curriculum.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.cardSetId, table.curriculumId] })],
+);
+
+export const cardCurriculum = pgTable(
+  "card_curriculum",
+  {
+    cardId: text("card_id")
+      .notNull()
+      .references(() => card.id, { onDelete: "cascade" }),
+    curriculumId: text("curriculum_id")
+      .notNull()
+      .references(() => curriculum.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.cardId, table.curriculumId] })],
+);
+
 export const stage = pgTable("stage", {
   key: text("key").primaryKey(),
   label: text("label").notNull(),
@@ -354,6 +393,9 @@ export const schema = {
   stackOutcome,
   cardSetOutcome,
   cardOutcome,
+  stackCurriculum,
+  cardSetCurriculum,
+  cardCurriculum,
   stage,
   profileStage,
   payment,

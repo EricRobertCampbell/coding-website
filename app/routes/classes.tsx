@@ -35,12 +35,12 @@ export async function action({ request }: Route.ActionArgs) {
   if (user.role !== "teacher" && user.role !== "admin") {
     return {
       error:
-        "Only a teacher or admin can create a class. Ask an admin to change your role if you teach.",
+        "Only a teacher or an administrator may create a class. Please ask an administrator to change your role if you teach.",
     };
   }
   const form = await request.formData();
   const name = String(form.get("name") ?? "").trim();
-  if (!name) return { error: "Name the class, then save it again." };
+  if (!name) return { error: "Please name the class, then save it again." };
   const id = createId();
   const db = await getDb();
   await db.insert(classroom).values({ id, teacherId: user.id, name });
@@ -49,28 +49,42 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Classes({ loaderData, actionData }: Route.ComponentProps) {
   return (
-    <Shell title="Classes" user={loaderData.user}>
+    <Shell title="Classes, for shared study" user={loaderData.user}>
       <Panel>
+        <p className="mb-4">
+          A class gathers learners around a teacher. The teacher may invite
+          members and assign stacks. The site still works without a teacher: a
+          public learner may study alone.
+        </p>
         {loaderData.user.role === "teacher" || loaderData.user.role === "admin" ? (
           <Form method="post" className="mb-6">
-            <Field label="New class name">
+            <Field
+              label="Name of the new class"
+              hint="Choose a name the learners will recognize, such as Period 3 programming."
+            >
               <input className={inputClass} name="name" />
             </Field>
             {actionData?.error ? <p role="alert">{actionData.error}</p> : null}
             <button className={buttonClass} type="submit">
-              Create class
+              Create this class
             </button>
           </Form>
         ) : (
-          <p className="mb-4">You can join a class from an invite link.</p>
+          <p className="mb-4">
+            You may join a class from an invitation link a teacher has sent.
+          </p>
         )}
         <h2 className="font-black">Your classes</h2>
         <ul>
-          {[...loaderData.taught, ...loaderData.joined].map((item) => (
-            <li key={item.id}>
-              <Link to={`/classes/${item.id}`}>{item.name}</Link>
-            </li>
-          ))}
+          {[...loaderData.taught, ...loaderData.joined].length === 0 ? (
+            <li>No classes are listed yet.</li>
+          ) : (
+            [...loaderData.taught, ...loaderData.joined].map((item) => (
+              <li key={item.id}>
+                <Link to={`/classes/${item.id}`}>{item.name}</Link>
+              </li>
+            ))
+          )}
         </ul>
       </Panel>
     </Shell>
