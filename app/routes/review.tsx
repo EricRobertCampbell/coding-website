@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Form, Link, redirect } from "react-router";
 import { eq } from "drizzle-orm";
-import { Panel, Shell, buttonClass, studyCardClass } from "~/components/shell";
+import { Panel, Shell, buttonClass, checkboxClass, studyCardClass } from "~/components/shell";
 import { getDb } from "~/db/client";
 import { cardMedia } from "~/db/schema";
 import { requireUser } from "~/lib/session.server";
@@ -42,21 +42,20 @@ export default function Review({ loaderData }: Route.ComponentProps) {
             <Link to="/study">Return to study setup</Link>.
           </p>
         ) : null}
-        {next.kind === "done" ? (
-          <p>
-            Today’s limits are finished, or no eligible cards remain.{" "}
-            <Link to="/study">Change your stacks or limits</Link>, or return after
-            the next login day, when a fresh grant of new cards may arrive.
-          </p>
-        ) : null}
+        {next.kind === "done" ? <p>All cards done for today!</p> : null}
         {next.kind === "card" && next.card ? (
           <>
             <p className="mb-4">
               Read the front with care. When you are ready, show the back, then
               say whether you knew the answer. A Yes strengthens the card; a No
-              brings it back sooner.
+              brings it back sooner. You may keep the card closed after you have
+              seen the back.
             </p>
-            <ReviewCard key={next.card.id} card={next.card} media={media} />
+            <ReviewCard
+              key={`${next.card.id}-${next.card.results.length}`}
+              card={next.card}
+              media={media}
+            />
           </>
         ) : null}
       </Panel>
@@ -72,34 +71,61 @@ function ReviewCard({
   media: Array<{ id: string; side: string; kind: string }>;
 }) {
   const [revealed, setRevealed] = useState(false);
+  const [keepClosed, setKeepClosed] = useState(false);
   const frontMedia = media.filter((item) => item.side === "front");
   const backMedia = media.filter((item) => item.side === "back");
+  const closed = keepClosed || !revealed;
+
+  function openCard() {
+    if (keepClosed) return;
+    setRevealed(true);
+  }
 
   return (
     <div className="flex flex-col items-center gap-4">
+      <label className="flex items-center gap-2 font-semibold">
+        <input
+          className={checkboxClass}
+          type="checkbox"
+          checked={keepClosed}
+          onChange={(event) => {
+            const nextKeepClosed = event.target.checked;
+            setKeepClosed(nextKeepClosed);
+            if (nextKeepClosed) {
+              setRevealed(false);
+            }
+          }}
+        />
+        Keep closed
+      </label>
       <div
-        className={`${studyCardClass} min-h-56 ${revealed ? "" : "cursor-pointer transition duration-150 hover:border-fuchsia-400 hover:bg-amber-50"}`}
-        onClick={() => setRevealed(true)}
+        className={`${studyCardClass} min-h-56 ${closed && !keepClosed ? "cursor-pointer transition duration-150 hover:border-fuchsia-400 hover:bg-amber-50" : ""}`}
+        onClick={closed ? openCard : undefined}
         onKeyDown={(event) => {
+          if (!closed) return;
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            setRevealed(true);
+            openCard();
           }
         }}
-        role={revealed ? undefined : "button"}
-        tabIndex={revealed ? undefined : 0}
-        aria-expanded={revealed}
+        role={closed && !keepClosed ? "button" : undefined}
+        tabIndex={closed && !keepClosed ? 0 : undefined}
+        aria-expanded={!closed}
         aria-controls="card-back"
-        aria-label={revealed ? undefined : "Show the back of this card"}
+        aria-label={
+          closed && !keepClosed ? "Show the back of this card" : undefined
+        }
       >
         <CardSide title="Front" text={card.frontText} media={frontMedia} />
-        {revealed ? null : (
+        {closed ? (
           <p className="mt-6 text-center text-sm font-semibold text-slate-500">
-            Click the card when you are ready to see the back.
+            {keepClosed
+              ? "This card is kept closed. Uncheck Keep closed when you are ready to see the back."
+              : "Click the card when you are ready to see the back."}
           </p>
-        )}
+        ) : null}
       </div>
-      {revealed ? (
+      {closed ? null : (
         <div id="card-back" className={`${studyCardClass} bg-sky-50`}>
           <CardSide title="Back" text={card.backText} media={backMedia} />
           <Form method="post" className="mt-6 flex flex-wrap justify-center gap-3">
@@ -117,7 +143,7 @@ function ReviewCard({
             </button>
           </Form>
         </div>
-      ) : null}
+      )}
     </div>
   );
 }
