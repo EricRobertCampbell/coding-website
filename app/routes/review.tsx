@@ -5,6 +5,7 @@ import { Panel, Shell, buttonClass, checkboxClass, studyCardClass } from "~/comp
 import { getDb } from "~/db/client";
 import { cardMedia } from "~/db/schema";
 import { requireUser } from "~/lib/session.server";
+import { formatStudyProgress } from "~/lib/study-progress";
 import { nextStudyCard, recordReview } from "~/lib/study.server";
 import type { Route } from "./+types/review";
 
@@ -33,16 +34,40 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Review({ loaderData }: Route.ComponentProps) {
   const { next, media } = loaderData;
+  const progress =
+    next.kind === "card" || next.kind === "done"
+      ? formatStudyProgress(next.done, next.ready)
+      : null;
   return (
-    <Shell title="Review, one careful card at a time" user={loaderData.user}>
+    <Shell
+      title={
+        next.kind === "done"
+          ? "All done!"
+          : "Review, one careful card at a time"
+      }
+      user={loaderData.user}
+    >
       <Panel>
+        {progress ? (
+          <p
+            className="mb-4 text-center text-2xl font-black text-sky-800"
+            aria-live="polite"
+          >
+            {progress}
+          </p>
+        ) : null}
         {next.kind === "no-intention" ? (
           <p>
             Please choose at least one stack to study.{" "}
             <Link to="/study">Return to study setup</Link>.
           </p>
         ) : null}
-        {next.kind === "done" ? <p>All cards done for today!</p> : null}
+        {next.kind === "done" ? (
+          <p className="text-center">
+            You have finished the cards available for today. You may return
+            tomorrow, or <Link to="/study">choose what to study</Link>.
+          </p>
+        ) : null}
         {next.kind === "card" && next.card ? (
           <>
             <p className="mb-4">

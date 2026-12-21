@@ -20,6 +20,7 @@ import {
   weightedCounts,
   type ReviewResult,
 } from "./scheduler";
+import { reviewedOnDay, studyReadyCount } from "./study-progress";
 import {
   daysBetween,
   edmontonDayKey,
@@ -124,6 +125,8 @@ export async function nextStudyCard(userId: string, role: Role, now = new Date()
   });
 
   const eligible = [];
+  const stackProgress = [];
+  let done = 0;
   for (const stackId of intended) {
     const stackRow = await getStack(stackId);
     if (!stackRow) continue;
@@ -137,15 +140,11 @@ export async function nextStudyCard(userId: string, role: Role, now = new Date()
       olderStudied: stackDay.olderStudied,
     });
     const cards = await db.select().from(card).where(eq(card.stackId, stackId));
+    let unreviewedNew = 0;
+    let unreviewedOlder = 0;
     for (const current of cards) {
       const results = await reviewsFor(userId, current.id);
       const isNew = results.length === 0;
-      if (isNew && (remaining.newRemaining <= 0 || stackRemaining.newRemaining <= 0)) {
-        continue;
-      }
-      if (!isNew && (remaining.olderRemaining <= 0 || stackRemaining.olderRemaining <= 0)) {
-        continue;
-      }
       const [grant] = await db
         .select()
         .from(cardGrant)
@@ -153,6 +152,21 @@ export async function nextStudyCard(userId: string, role: Role, now = new Date()
         .limit(1);
       if (isNew && grant?.grantedDay !== today) {
         continue;
+      }
+      if (reviewedOnDay(results, today)) {
+        done += 1;
+        continue;
+      }
+      if (isNew && (remaining.newRemaining <= 0 || stackRemaining.newRemaining <= 0)) {
+        continue;
+      }
+      if (!isNew && (remaining.olderRemaining <= 0 || stackRemaining.olderRemaining <= 0)) {
+        continue;
+      }
+      if (isNew) {
+        unreviewedNew += 1;
+      } else {
+        unreviewedOlder += 1;
       }
       eligible.push({
         id: current.id,
@@ -165,13 +179,26 @@ export async function nextStudyCard(userId: string, role: Role, now = new Date()
           isNew && grant ? daysBetween(grant.grantedDay, today) : 0,
       });
     }
+    stackProgress.push({
+      newRemaining: stackRemaining.newRemaining,
+      olderRemaining: stackRemaining.olderRemaining,
+      unreviewedNew,
+      unreviewedOlder,
+    });
   }
 
+  const ready = studyReadyCount({
+    done,
+    newRemaining: remaining.newRemaining,
+    olderRemaining: remaining.olderRemaining,
+    stacks: stackProgress,
+  });
+
   if (eligible.length === 0) {
-    return { kind: "done" as const, today };
+    return { kind: "done" as const, today, done, ready };
   }
   const next = pickNextCard(eligible, { now });
-  return { kind: "card" as const, card: next, today };
+  return { kind: "card" as const, card: next, today, done, ready };
 }
 
 export async function recordReview({
