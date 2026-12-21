@@ -23,7 +23,11 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function Stacks({ loaderData }: Route.ComponentProps) {
   return (
-    <Shell title="Stacks" user={loaderData.user}>
+    <Shell title="Your stacks of knowledge cards" user={loaderData.user}>
+      <p className="mb-4">
+        A stack is a course of cards. You may keep it private, or make it public
+        so other signed-in learners may study it too.
+      </p>
       <p className="mb-4">
         <Link className={buttonClass} to="/stacks/new">
           Create a stack
@@ -31,7 +35,11 @@ export default function Stacks({ loaderData }: Route.ComponentProps) {
       </p>
       {loaderData.stacks.length === 0 ? (
         <Panel>
-          <p>No stacks yet. Create a private or public stack to begin.</p>
+          <p>
+            You have no stacks yet. Create a private or public stack, then add
+            cards in the Anki manner: a front, a back, and, if you wish, an
+            image or a sound.
+          </p>
         </Panel>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -38,11 +38,14 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Stages({ loaderData }: Route.ComponentProps) {
   return (
-    <Shell title="Stages" user={loaderData.user}>
+    <Shell title="Choose which stages you wish to use" user={loaderData.user}>
       <Panel>
         <p className="mb-4">
-          Turn a stage on or off for your own account. Public users cannot change
-          anything else here.
+          Stages are optional rooms beside the study loop: comparison,
+          curriculum links, and payments. You may turn a stage on or off for
+          your own account. A public learner may change nothing else here. If an
+          administrator has closed a stage for the whole site, that choice stays
+          closed until the administrator opens it again.
         </p>
         <Form method="post">
           {loaderData.stages.map((item) => {
@@ -57,12 +60,12 @@ export default function Stages({ loaderData }: Route.ComponentProps) {
                   disabled={!item.enabled}
                 />
                 {item.label}
-                {!item.enabled ? " (turned off by an admin)" : ""}
+                {!item.enabled ? " This stage is turned off by an administrator." : ""}
               </label>
             );
           })}
           <button className={buttonClass} type="submit">
-            Save stages
+            Save these stage choices
           </button>
         </Form>
       </Panel>

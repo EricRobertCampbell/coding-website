@@ -33,22 +33,30 @@ export async function action({ request }: Route.ActionArgs) {
 export default function Review({ loaderData }: Route.ComponentProps) {
   const { next, media } = loaderData;
   return (
-    <Shell title="Review" user={loaderData.user}>
+    <Shell title="Review, one careful card at a time" user={loaderData.user}>
       <Panel>
         {next.kind === "no-intention" ? (
           <p>
-            Choose at least one stack to study. <Link to="/study">Go to study setup</Link>.
+            Please choose at least one stack to study.{" "}
+            <Link to="/study">Return to study setup</Link>.
           </p>
         ) : null}
         {next.kind === "done" ? (
           <p>
-            Today’s caps are finished, or there are no eligible cards left.{" "}
-            <Link to="/study">Change your stacks or caps</Link>, or come back after
-            the next login day.
+            Today’s limits are finished, or no eligible cards remain.{" "}
+            <Link to="/study">Change your stacks or limits</Link>, or return after
+            the next login day, when a fresh grant of new cards may arrive.
           </p>
         ) : null}
         {next.kind === "card" && next.card ? (
-          <ReviewCard card={next.card} media={media} />
+          <>
+            <p className="mb-4">
+              Read the front with care. When you are ready, show the back, then
+              say whether you knew the answer. A Yes strengthens the card; a No
+              brings it back sooner.
+            </p>
+            <ReviewCard card={next.card} media={media} />
+          </>
         ) : null}
       </Panel>
     </Shell>
@@ -71,7 +79,7 @@ function ReviewCard({
         <Form method="post" className="mt-4 flex gap-3">
           <input type="hidden" name="cardId" value={card.id} />
           <button className={buttonClass} name="result" value="yes" type="submit">
-            Yes
+            Yes, I knew it
           </button>
           <button
             className="rounded-full bg-rose-300 px-4 py-2 font-bold"
@@ -79,7 +87,7 @@ function ReviewCard({
             value="no"
             type="submit"
           >
-            No
+            No, I need more practice
           </button>
         </Form>
       </details>
@@ -110,7 +118,7 @@ function CardSide({
           />
         ) : (
           <audio key={item.id} className="mt-3 w-full" controls src={`/media/${item.id}`}>
-            Your browser cannot play this sound. Open the card editor to replace the file.
+            Your browser cannot play this sound. Please open the card editor and replace the file.
           </audio>
         ),
       )}

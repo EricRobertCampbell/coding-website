@@ -45,7 +45,7 @@ function authSecret() {
   }
   if (process.env.NODE_ENV === "production") {
     throw new Error(
-      "BETTER_AUTH_SECRET is missing. Set it in the environment, then restart the server.",
+      "BETTER_AUTH_SECRET is missing. Please set it in the environment, then restart the server.",
     );
   }
   return "dev-only-change-me-knowledge-cards";

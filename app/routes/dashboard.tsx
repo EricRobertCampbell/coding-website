@@ -35,12 +35,12 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
   return (
-    <Shell title="Your latent stats" user={loaderData.user}>
+    <Shell title="Your progress, estimated with care" user={loaderData.user}>
       <Panel>
         {loaderData.stats.length === 0 ? (
           <p>
-            You have no stacks yet. <Link to="/stacks/new">Create a stack</Link> or
-            open a public one.
+            You have no stacks yet. <Link to="/stacks/new">Create a stack</Link>,
+            or open a public one, then return here to see your estimates.
           </p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -11,7 +11,7 @@ export function acceptInvite({
 }) {
   if (inviteEmail.toLowerCase() !== accountEmail.toLowerCase()) {
     throw new Error(
-      "This invite is for a different email. Sign in with the invited email, then open the invite again.",
+      "This invitation is for a different email. Please sign in with the invited email, then open the invitation again.",
     );
   }
   return {

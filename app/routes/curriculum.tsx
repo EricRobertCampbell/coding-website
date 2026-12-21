@@ -20,38 +20,38 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function Curriculum({ loaderData }: Route.ComponentProps) {
   return (
-    <Shell title="Curriculum" user={loaderData.user}>
+    <Shell title="Curriculum outcomes you may study toward" user={loaderData.user}>
       <Panel>
         {loaderData.stageOff ? (
           <p>
-            Curriculum links are turned off. Turn the curriculum stage back on,
-            then return to this page.
+            Curriculum links are turned off. Please turn the curriculum stage
+            back on, then return to this page.
           </p>
-        ) : null}
-        {loaderData.stageOff ? null : loaderData.curricula.length === 0 ? (
-          <p>The database has no curriculum rows yet.</p>
         ) : (
-          loaderData.curricula.map((item) => {
-            const outcomes = loaderData.outcomes.filter(
-              (row) => row.curriculumId === item.id,
-            );
-            return (
+          <>
+            {loaderData.curricula.length === 0 ? (
+              <p>The database has no curriculum rows yet.</p>
+            ) : null}
+            {loaderData.curricula.map((item) => (
               <section key={item.id} className="mb-4">
                 <h2 className="text-xl font-black">{item.name}</h2>
-                {outcomes.length === 0 ? (
+                {loaderData.outcomes.filter((row) => row.curriculumId === item.id)
+                  .length === 0 ? (
                   <p>This curriculum is stored as a top-level curriculum.</p>
                 ) : (
                   <ul>
-                    {outcomes.map((row) => (
-                      <li key={row.id}>
-                        {row.code} {row.title}
-                      </li>
-                    ))}
+                    {loaderData.outcomes
+                      .filter((row) => row.curriculumId === item.id)
+                      .map((row) => (
+                        <li key={row.id}>
+                          {row.code} {row.title}
+                        </li>
+                      ))}
                   </ul>
                 )}
               </section>
-            );
-          })
+            ))}
+          </>
         )}
       </Panel>
     </Shell>

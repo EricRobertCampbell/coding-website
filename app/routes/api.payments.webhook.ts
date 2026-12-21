@@ -13,7 +13,7 @@ export async function action({ request }: Route.ActionArgs) {
   });
   if (!ok) {
     return new Response(
-      "Webhook signature did not match. Check the verifier token and send the event again.",
+      "The webhook signature did not match. Please check the verifier token and send the event again.",
       { status: 401 },
     );
   }

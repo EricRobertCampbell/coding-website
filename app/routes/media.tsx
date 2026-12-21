@@ -15,7 +15,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     .where(eq(cardMedia.id, params.mediaId))
     .limit(1);
   if (!media) {
-    throw new Response("That file is missing. Open the card again or upload a new file.", {
+    throw new Response("That file is missing. Please open the card again or upload a new file.", {
       status: 404,
     });
   }
@@ -24,7 +24,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     ? await db.select().from(stack).where(eq(stack.id, currentCard.stackId)).limit(1)
     : [];
   if (!currentStack || !(await userCanStudyStack(user.id, user.role, currentStack))) {
-    throw new Response("You cannot open that file. Ask the stack owner to share the stack.", {
+    throw new Response("You cannot open that file. Please ask the stack owner to share the stack.", {
       status: 403,
     });
   }
