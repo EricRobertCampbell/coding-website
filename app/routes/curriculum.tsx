@@ -27,13 +27,7 @@ export default function Curriculum({ loaderData }: Route.ComponentProps) {
             Curriculum links are turned off. Turn the curriculum stage back on,
             then return to this page.
           </p>
-        ) : (
-          <p className="mb-4">
-            These curricula and outcomes are read from the database. A card, a
-            set of cards, or a stack may link to a curriculum, or to a specific
-            outcome listed under it.
-          </p>
-        )}
+        ) : null}
         {loaderData.stageOff ? null : loaderData.curricula.length === 0 ? (
           <p>The database has no curriculum rows yet.</p>
         ) : (
