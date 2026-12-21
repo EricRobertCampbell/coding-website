@@ -23,27 +23,38 @@ export async function action({ request }: Route.ActionArgs) {
     if (!response.ok) {
       return {
         error:
-          "That email and password did not match. Check both and try again, or create an account.",
+          "That email and password did not match. Please check both, then try again, or create an account if you are new here.",
       };
     }
     return redirect("/home", { headers: response.headers });
   } catch {
     return {
       error:
-        "Login failed. Check your email and password, then try again.",
+        "Sign-in could not be completed. Please check your email and password, then try again.",
     };
   }
 }
 
 export default function Login({ actionData }: Route.ComponentProps) {
   return (
-    <Shell title="Log in">
+    <Shell title="Welcome back">
       <Panel>
+        <p className="mb-4">
+          Sign in with the email and password of your Bright Cards account.
+          After you arrive, you will see your current estimates of success and
+          may choose the stacks you wish to study with the most intention.
+        </p>
         <Form method="post">
-          <Field label="Email">
+          <Field
+            label="Email address"
+            hint="Use the same address you gave when you created the account."
+          >
             <input className={inputClass} type="email" name="email" required />
           </Field>
-          <Field label="Password">
+          <Field
+            label="Password"
+            hint="Your password is private. Enter it carefully, then continue."
+          >
             <input className={inputClass} type="password" name="password" required />
           </Field>
           {actionData?.error ? (
@@ -52,11 +63,11 @@ export default function Login({ actionData }: Route.ComponentProps) {
             </p>
           ) : null}
           <button className={buttonClass} type="submit">
-            Log in
+            Sign in and continue
           </button>
         </Form>
         <p className="mt-4">
-          Need an account? <Link to="/signup">Sign up</Link>
+          Have you yet to join us? <Link to="/signup">Create an account</Link>
         </p>
       </Panel>
     </Shell>

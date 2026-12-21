@@ -16,7 +16,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     .limit(1);
   if (!current) {
     throw new Response(
-      "That invite link is not valid. Ask the teacher for a new link.",
+      "That invitation link is not valid. Please ask the teacher for a new link.",
       { status: 404 },
     );
   }
@@ -32,7 +32,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     .where(eq(invite.token, params.token))
     .limit(1);
   if (!current) {
-    return { error: "That invite link is not valid. Ask the teacher for a new link." };
+    return { error: "That invitation link is not valid. Please ask the teacher for a new link." };
   }
   const [membership] = await db
     .select()
@@ -59,7 +59,7 @@ export async function action({ request, params }: Route.ActionArgs) {
       error:
         error instanceof Error
           ? error.message
-          : "This invite could not be accepted. Sign in with the invited email and try again.",
+          : "This invitation could not be accepted. Please sign in with the invited email and try again.",
     };
   }
   throw redirect(`/classes/${current.classId}`);
@@ -67,22 +67,24 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 export default function InvitePage({ loaderData, actionData }: Route.ComponentProps) {
   return (
-    <Shell title="Class invite" user={loaderData.user}>
+    <Shell title="A class invitation awaits" user={loaderData.user}>
       <Panel>
         <p className="mb-4">
-          This invite is for {loaderData.invite.email}. Sign in with that email,
-          then accept it.
+          This invitation is for {loaderData.invite.email}. Please sign in with
+          that email, then accept it. If you do not yet have an account, create
+          one with the same address, then return to this page.
         </p>
         {actionData?.error ? <p role="alert">{actionData.error}</p> : null}
         {loaderData.user ? (
           <Form method="post">
             <button className={buttonClass} type="submit">
-              Accept invite
+              Accept this invitation
             </button>
           </Form>
         ) : (
           <p>
-            <a href="/login">Log in</a> or <a href="/signup">sign up</a> first.
+            Please <a href="/login">sign in</a> or{" "}
+            <a href="/signup">create an account</a>, then return here to accept.
           </p>
         )}
       </Panel>

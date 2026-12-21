@@ -36,7 +36,7 @@ export async function applyDailyGrant(userId: string, now = new Date()) {
     .where(eq(profile.userId, userId))
     .limit(1);
   if (!current) {
-    throw new Error("Profile missing. Sign out and sign in again.");
+    throw new Error("Your profile could not be found. Please sign out and sign in again.");
   }
   const grant = grantForLogin({
     today,
@@ -195,7 +195,7 @@ export async function recordReview({
     .limit(1);
   if (!ownedCard) {
     throw new Error(
-      "That card is no longer available. Return to study setup and choose another stack.",
+      "That card is no longer available. Please return to study setup and choose another stack.",
     );
   }
   const previous = await reviewsFor(userId, cardId);
@@ -209,7 +209,7 @@ export async function recordReview({
   });
   const [currentCard] = await db.select().from(card).where(eq(card.id, cardId)).limit(1);
   if (!currentCard) {
-    throw new Error("That card is no longer available. Return to study setup and choose another stack.");
+    throw new Error("That card is no longer available. Please return to study setup and choose another stack.");
   }
   const day = await ensureStudyDay(userId, today);
   await db

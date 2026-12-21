@@ -14,12 +14,14 @@ describe("rankLearners", () => {
         {
           userId: "a",
           displayName: "Ada Lovelace",
+          email: "ada@example.com",
           isMinor: false,
           latentScores: [0.9, 0.7],
         },
         {
           userId: "b",
           displayName: "Eric Campbell",
+          email: "eric@example.com",
           isMinor: true,
           latentScores: [0.95],
         },
@@ -35,8 +37,24 @@ describe("rankLearners", () => {
     });
     expect(ranked[1]).toMatchObject({
       rank: 2,
-      name: "Ada Lovelace",
+      name: "ada@example.com",
       score: 0.8,
     });
+  });
+
+  it("lists class comparison by email", () => {
+    const ranked = rankLearners(
+      [
+        {
+          userId: "b",
+          displayName: "Eric",
+          email: "eric@example.com",
+          isMinor: false,
+          latentScores: [0.67],
+        },
+      ],
+      "class",
+    );
+    expect(ranked[0]?.name).toBe("eric@example.com");
   });
 });

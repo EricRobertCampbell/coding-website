@@ -1,8 +1,8 @@
 import { Form } from "react-router";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { Field, Panel, Shell, buttonClass, inputClass } from "~/components/shell";
 import { getDb } from "~/db/client";
-import { classMember, profile } from "~/db/schema";
+import { classMember, profile, user as userTable } from "~/db/schema";
 import { rankLearners } from "~/lib/comparison";
 import { requireUser } from "~/lib/session.server";
 import { stageEnabledFor } from "~/lib/stages.server";
@@ -38,18 +38,27 @@ export async function loader({ request }: Route.LoaderArgs) {
     }
     userIds = [...ids];
   }
+  const profiles =
+    userIds.length === 0
+      ? []
+      : await db.select().from(profile).where(inArray(profile.userId, userIds));
+  const accounts =
+    userIds.length === 0
+      ? []
+      : await db
+          .select({ id: userTable.id, email: userTable.email })
+          .from(userTable)
+          .where(inArray(userTable.id, userIds));
+  const emailById = new Map(accounts.map((account) => [account.id, account.email]));
   const learners = [];
-  for (const userId of userIds) {
-    const [row] = await db
-      .select()
-      .from(profile)
-      .where(eq(profile.userId, userId))
-      .limit(1);
-    if (!row) continue;
-    const stats = await latentStats(userId);
+  for (const row of profiles) {
+    const email = emailById.get(row.userId);
+    if (!email) continue;
+    const stats = await latentStats(row.userId);
     learners.push({
-      userId,
+      userId: row.userId,
       displayName: row.displayName,
+      email,
       isMinor: row.isMinor,
       latentScores: stats.map((stat) => stat.latent),
     });
@@ -77,10 +86,38 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Compare({ loaderData }: Route.ComponentProps) {
   return (
-    <Shell title="Compare" user={loaderData.user}>
+    <Shell title="Your progress" user={loaderData.user}>
       <Panel>
-        <Form method="post" className="mb-6">
-          <Field label="Compare yourself to">
+        <p className="mb-4">
+          The list comes first. Each row shows a rank, an email address, and the
+          learner’s mean estimated chance of success. A minor in the public list
+          appears only as anonymized initials, never as an email.
+        </p>
+        {"stageOff" in loaderData && loaderData.stageOff ? (
+          <p className="mb-4">
+            This list is turned off. Please turn the stage back on, then return
+            to this page.
+          </p>
+        ) : loaderData.mode === "none" ? (
+          <p className="mb-4">
+            The list is off. Choose the class or everyone to see the email
+            list and the ranks.
+          </p>
+        ) : (
+          <ol className="mb-6">
+            {loaderData.rows.map((row) => (
+              <li key={row.userId}>
+                {row.rank}. {row.name} — {(row.score * 100).toFixed(0)}%
+                {row.userId === loaderData.user.id ? " (You!)" : ""}
+              </li>
+            ))}
+          </ol>
+        )}
+        <Form method="post">
+          <Field
+            label="Show"
+            hint="Choose the class, everyone, or no one. Saving changes the list above."
+          >
             <select
               className={inputClass}
               name="mode"
@@ -92,25 +129,9 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
             </select>
           </Field>
           <button className={buttonClass} type="submit">
-            Save comparison
+            Save
           </button>
         </Form>
-        {"stageOff" in loaderData && loaderData.stageOff ? (
-          <p>
-            Comparison is turned off. Turn the comparison stage back on, then
-            return to this page.
-          </p>
-        ) : loaderData.mode === "none" ? (
-          <p>Comparison is off. Choose class or everyone to see names and ranks.</p>
-        ) : (
-          <ol>
-            {loaderData.rows.map((row) => (
-              <li key={row.userId}>
-                {row.rank}. {row.name} — {(row.score * 100).toFixed(0)}%
-              </li>
-            ))}
-          </ol>
-        )}
       </Panel>
     </Shell>
   );
