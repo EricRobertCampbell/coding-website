@@ -1,6 +1,6 @@
 import { Form } from "react-router";
 import { eq } from "drizzle-orm";
-import { Field, Panel, Shell, buttonClass, inputClass } from "~/components/shell";
+import { Field, Panel, Shell, buttonClass, checkboxClass, inputClass } from "~/components/shell";
 import { getDb } from "~/db/client";
 import { profile, stage, user as userTable } from "~/db/schema";
 import { requireAdmin } from "~/lib/session.server";
@@ -75,7 +75,7 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
             <input type="hidden" name="intent" value="stage" />
             <input type="hidden" name="key" value={item.key} />
             <label className="flex items-center gap-2 font-semibold">
-              <input type="checkbox" name="enabled" defaultChecked={item.enabled} />
+              <input className={checkboxClass} type="checkbox" name="enabled" defaultChecked={item.enabled} />
               {item.label}
             </label>
             <button className={buttonClass} type="submit">

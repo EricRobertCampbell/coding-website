@@ -1,6 +1,6 @@
 import { Form } from "react-router";
 import { eq } from "drizzle-orm";
-import { Panel, Shell, buttonClass } from "~/components/shell";
+import { Panel, Shell, buttonClass, checkboxClass } from "~/components/shell";
 import { getDb } from "~/db/client";
 import { profileStage, stage } from "~/db/schema";
 import { requireUser } from "~/lib/session.server";
@@ -54,6 +54,7 @@ export default function Stages({ loaderData }: Route.ComponentProps) {
             return (
               <label key={item.key} className="mb-3 flex items-center gap-2 font-semibold">
                 <input
+                  className={checkboxClass}
                   type="checkbox"
                   name={item.key}
                   defaultChecked={checked}

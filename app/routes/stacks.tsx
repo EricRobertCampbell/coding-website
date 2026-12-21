@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Panel, Shell, buttonClass, stackCardClass } from "~/components/shell";
+import { Panel, Shell, buttonClass, stackCardLinkClass } from "~/components/shell";
 import { requireUser } from "~/lib/session.server";
 import { leastLikelyFirst } from "~/lib/stack-estimate";
 import { latentStats, studyableStacks } from "~/lib/study.server";
@@ -47,7 +47,7 @@ export default function Stacks({ loaderData }: Route.ComponentProps) {
             <li key={stack.id}>
               <Link
                 to={`/stacks/${stack.id}`}
-                className={`${stackCardClass} block focus-visible:ring-4 focus-visible:ring-amber-300`}
+                className={`stack-card-link ${stackCardLinkClass}`}
               >
                 <span className="block text-lg font-black text-sky-800">
                   {stack.title}

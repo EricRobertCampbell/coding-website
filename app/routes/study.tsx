@@ -1,6 +1,6 @@
 import { Form, Link, redirect } from "react-router";
 import { eq } from "drizzle-orm";
-import { Field, Panel, Shell, buttonClass, inputClass, stackCardClass } from "~/components/shell";
+import { Field, Panel, Shell, buttonClass, checkboxClass, inputClass, stackCardInteractiveClass } from "~/components/shell";
 import { getDb } from "~/db/client";
 import { intention, profile, studyDayStack } from "~/db/schema";
 import { requireUser } from "~/lib/session.server";
@@ -133,9 +133,10 @@ export default function Study({ loaderData }: Route.ComponentProps) {
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
               {loaderData.stacks.map((stack) => (
-                <div key={stack.id} className={stackCardClass}>
+                <div key={stack.id} className={stackCardInteractiveClass}>
                   <label className="flex items-center gap-2 font-semibold">
                     <input
+                      className={checkboxClass}
                       type="checkbox"
                       name="stackId"
                       value={stack.id}
