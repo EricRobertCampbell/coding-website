@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Form, Link, redirect } from "react-router";
 import { eq } from "drizzle-orm";
-import { Panel, Shell, buttonClass } from "~/components/shell";
+import { Panel, Shell, buttonClass, studyCardClass } from "~/components/shell";
 import { getDb } from "~/db/client";
 import { cardMedia } from "~/db/schema";
 import { requireUser } from "~/lib/session.server";
@@ -55,7 +56,7 @@ export default function Review({ loaderData }: Route.ComponentProps) {
               say whether you knew the answer. A Yes strengthens the card; a No
               brings it back sooner.
             </p>
-            <ReviewCard card={next.card} media={media} />
+            <ReviewCard key={next.card.id} card={next.card} media={media} />
           </>
         ) : null}
       </Panel>
@@ -70,27 +71,53 @@ function ReviewCard({
   card: { id: string; frontText: string; backText: string };
   media: Array<{ id: string; side: string; kind: string }>;
 }) {
+  const [revealed, setRevealed] = useState(false);
+  const frontMedia = media.filter((item) => item.side === "front");
+  const backMedia = media.filter((item) => item.side === "back");
+
   return (
-    <div>
-      <CardSide title="Front" text={card.frontText} media={media.filter((item) => item.side === "front")} />
-      <details className="mt-4 rounded-2xl bg-sky-50 p-4">
-        <summary className="cursor-pointer font-bold">Show the back</summary>
-        <CardSide title="Back" text={card.backText} media={media.filter((item) => item.side === "back")} />
-        <Form method="post" className="mt-4 flex gap-3">
-          <input type="hidden" name="cardId" value={card.id} />
-          <button className={buttonClass} name="result" value="yes" type="submit">
-            Yes, I knew it
-          </button>
-          <button
-            className="rounded-full bg-rose-300 px-4 py-2 font-bold"
-            name="result"
-            value="no"
-            type="submit"
-          >
-            No, I need more practice
-          </button>
-        </Form>
-      </details>
+    <div className="flex flex-col items-center gap-4">
+      <div
+        className={`${studyCardClass} min-h-56 ${revealed ? "" : "cursor-pointer transition duration-150 hover:border-fuchsia-400 hover:bg-amber-50"}`}
+        onClick={() => setRevealed(true)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setRevealed(true);
+          }
+        }}
+        role={revealed ? undefined : "button"}
+        tabIndex={revealed ? undefined : 0}
+        aria-expanded={revealed}
+        aria-controls="card-back"
+        aria-label={revealed ? undefined : "Show the back of this card"}
+      >
+        <CardSide title="Front" text={card.frontText} media={frontMedia} />
+        {revealed ? null : (
+          <p className="mt-6 text-center text-sm font-semibold text-slate-500">
+            Click the card when you are ready to see the back.
+          </p>
+        )}
+      </div>
+      {revealed ? (
+        <div id="card-back" className={`${studyCardClass} bg-sky-50`}>
+          <CardSide title="Back" text={card.backText} media={backMedia} />
+          <Form method="post" className="mt-6 flex flex-wrap justify-center gap-3">
+            <input type="hidden" name="cardId" value={card.id} />
+            <button className={buttonClass} name="result" value="yes" type="submit">
+              Yes, I knew it
+            </button>
+            <button
+              className="rounded-full bg-rose-300 px-4 py-2 font-bold"
+              name="result"
+              value="no"
+              type="submit"
+            >
+              No, I need more practice
+            </button>
+          </Form>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -117,7 +144,13 @@ function CardSide({
             alt={`${title} image`}
           />
         ) : (
-          <audio key={item.id} className="mt-3 w-full" controls src={`/media/${item.id}`}>
+          <audio
+            key={item.id}
+            className="mt-3 w-full"
+            controls
+            src={`/media/${item.id}`}
+            onClick={(event) => event.stopPropagation()}
+          >
             Your browser cannot play this sound. Please open the card editor and replace the file.
           </audio>
         ),
