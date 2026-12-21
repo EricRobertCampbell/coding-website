@@ -40,7 +40,7 @@ export default function Login({ actionData }: Route.ComponentProps) {
     <Shell title="Welcome back">
       <Panel>
         <p className="mb-4">
-          Sign in with the email and password of your Bright Cards account.
+          Sign in with the email and password of your Alacrity account.
           After you arrive, you will see your current estimates of success and
           may choose the stacks you wish to study with the most intention.
         </p>

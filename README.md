@@ -1,4 +1,4 @@
-# Bright Cards
+# Alacrity
 
 A TypeScript knowledge-card site with Anki-style review, urgency scheduling, classes, curriculum links, and optional Helcim payments.
 

@@ -14,7 +14,7 @@ export function Shell({
       <header className="border-b border-white/70 bg-white/70 backdrop-blur">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4">
           <Link to={user ? "/home" : "/"} className="text-xl font-black tracking-tight text-fuchsia-700">
-            Bright Cards
+            Alacrity
           </Link>
           <nav aria-label="Main" className="flex flex-wrap items-center gap-3 text-sm font-semibold">
             {user ? (

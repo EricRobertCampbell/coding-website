@@ -4,7 +4,7 @@ import { getSessionUser } from "~/lib/session.server";
 import type { Route } from "./+types/home";
 
 export function meta() {
-  return [{ title: "Bright Cards" }];
+  return [{ title: "Alacrity" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -16,7 +16,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     <Shell title="Learn a little, and learn it well, every day" user={loaderData.user}>
       <Panel>
         <p className="mb-4 text-lg">
-          Welcome to Bright Cards, a cheerful library for knowledge cards. You
+          Welcome to Alacrity, a cheerful library for knowledge cards. You
           will see a question, consider the answer, and say whether you knew it.
           Cards that need more practice return more often, so your attention
           stays with the ideas that are still becoming clear.
