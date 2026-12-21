@@ -1,7 +1,18 @@
+import { useState } from "react";
 import { Form, Link, redirect } from "react-router";
 import { and, eq } from "drizzle-orm";
 import { unlink } from "node:fs/promises";
-import { Field, Shell, buttonClass, inputClass, knowledgeCardClass, stackCardClass } from "~/components/shell";
+import {
+  Field,
+  Shell,
+  buttonClass,
+  checkboxClass,
+  choiceClass,
+  choiceRowClass,
+  inputClass,
+  knowledgeCardClass,
+  stackCardClass,
+} from "~/components/shell";
 import { getDb } from "~/db/client";
 import {
   card,
@@ -23,6 +34,13 @@ import { stackOutcomeIds } from "~/lib/outcomes";
 import { requireUser } from "~/lib/session.server";
 import { cardsByLikelihood, userCanStudyStack } from "~/lib/study.server";
 import { leastLikelyFirst } from "~/lib/stack-estimate";
+import {
+  applyCardCopy,
+  parseCopyPlace,
+  parseCopySide,
+  type CopyPlace,
+  type CopySide,
+} from "~/lib/text-copy";
 import type { Route } from "./+types/stack";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -124,11 +142,18 @@ export async function action({ request, params }: Route.ActionArgs) {
   try {
     if (intent === "add-card") {
       const cardId = createId();
+      const copied = applyCardCopy({
+        frontText: String(form.get("frontText") ?? ""),
+        backText: String(form.get("backText") ?? ""),
+        copyText: String(form.get("copyText") ?? ""),
+        copyPlace: parseCopyPlace(String(form.get("copyPlace") ?? "front")),
+        copySide: parseCopySide(String(form.get("copySide") ?? "front")),
+      });
       await db.insert(card).values({
         id: cardId,
         stackId: current.id,
-        frontText: String(form.get("frontText") ?? ""),
-        backText: String(form.get("backText") ?? ""),
+        frontText: copied.frontText,
+        backText: copied.backText,
       });
       await attachMedia(cardId, "front", form.get("frontFile"));
       await attachMedia(cardId, "back", form.get("backFile"));
@@ -182,6 +207,10 @@ async function attachMedia(cardId: string, side: string, value: FormDataEntryVal
 }
 
 export default function StackPage({ loaderData, actionData }: Route.ComponentProps) {
+  const [copyText, setCopyText] = useState("");
+  const [copyPlace, setCopyPlace] = useState<CopyPlace>("front");
+  const [copySide, setCopySide] = useState<CopySide>("front");
+
   return (
     <Shell title={loaderData.stack.title} user={loaderData.user}>
       <section className={`${stackCardClass} mb-6`}>
@@ -216,23 +245,25 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
           </p>
         ) : null}
         <h2 className="mb-2 text-xl font-black">Cards in this stack</h2>
-        <ul className="mb-4 grid items-start gap-1 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mb-4 grid items-stretch gap-1 sm:grid-cols-2 lg:grid-cols-3">
           {loaderData.cards.length === 0 ? (
             <li>No cards have been added yet.</li>
           ) : (
             loaderData.cards.map((item) => (
               <li
                 key={item.id}
-                className={`${knowledgeCardClass} flex min-w-0 flex-wrap items-baseline gap-x-1.5`}
+                className={`${knowledgeCardClass} grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2`}
               >
-                <span className="font-semibold">
-                  {item.frontText || "(no front text yet)"}
-                </span>
-                <span className="text-slate-600">
-                  {item.backText || "(no back text yet)"}
-                </span>
+                <div className="min-w-0">
+                  <p className="break-words font-semibold">
+                    {item.frontText || "(no front text yet)"}
+                  </p>
+                  <p className="break-words text-slate-600">
+                    {item.backText || "(no back text yet)"}
+                  </p>
+                </div>
                 {loaderData.canEdit ? (
-                  <Form method="post" className="ml-auto">
+                  <Form method="post" className="justify-self-end">
                     <input type="hidden" name="intent" value="remove-card" />
                     <input type="hidden" name="cardId" value={item.id} />
                     <button
@@ -248,31 +279,173 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
           )}
         </ul>
         {loaderData.canEdit ? (
-          <Form
-            method="post"
-            encType="multipart/form-data"
+          <AddCardForm
             key={loaderData.cards.map((item) => item.id).join("|") || "empty"}
-          >
-            <input type="hidden" name="intent" value="add-card" />
-            <h2 className="mb-2 text-xl font-black">Add Card</h2>
-            <Field label="Front text" hint="This is the question or prompt the learner will see first.">
-              <textarea className={inputClass} name="frontText" />
-            </Field>
-            <Field label="Back text" hint="This is the answer, revealed after the learner has considered the front.">
-              <textarea className={inputClass} name="backText" />
-            </Field>
-            <Field label="Front image or sound" hint="Optional. JPEG, PNG, GIF, WebP, MP3, WAV, OGG, or MP4 files are welcome.">
-              <input className={inputClass} type="file" name="frontFile" accept="image/*,audio/*" />
-            </Field>
-            <Field label="Back image or sound" hint="Optional. The same file kinds may accompany the answer.">
-              <input className={inputClass} type="file" name="backFile" accept="image/*,audio/*" />
-            </Field>
-            <button className={buttonClass} type="submit">
-              Add Card
-            </button>
-          </Form>
+            copyText={copyText}
+            copyPlace={copyPlace}
+            copySide={copySide}
+            onCopyTextChange={setCopyText}
+            onCopyPlaceChange={setCopyPlace}
+            onCopySideChange={setCopySide}
+          />
         ) : null}
       </section>
     </Shell>
+  );
+}
+
+function AddCardForm({
+  copyText,
+  copyPlace,
+  copySide,
+  onCopyTextChange,
+  onCopyPlaceChange,
+  onCopySideChange,
+}: {
+  copyText: string;
+  copyPlace: CopyPlace;
+  copySide: CopySide;
+  onCopyTextChange: (value: string) => void;
+  onCopyPlaceChange: (value: CopyPlace) => void;
+  onCopySideChange: (value: CopySide) => void;
+}) {
+  return (
+    <Form method="post" encType="multipart/form-data">
+      <input type="hidden" name="intent" value="add-card" />
+      <h2 className="mb-2 text-xl font-black">Add Card</h2>
+      <div className="grid items-start gap-x-3 sm:grid-cols-2">
+        <Field
+          label="Front text"
+          hint="This is the question or prompt the learner will see first."
+        >
+          <textarea className={inputClass} name="frontText" />
+        </Field>
+        <Field
+          label="Back text"
+          hint="This is the answer, revealed after the learner has considered the front."
+        >
+          <textarea className={inputClass} name="backText" />
+        </Field>
+      </div>
+      <fieldset className="field mb-4 rounded-2xl p-2">
+        <legend className="px-1 text-sm font-semibold text-slate-700">
+          Add a copy
+        </legend>
+        <p className="mb-2 text-sm font-medium text-slate-600">
+          Optional. Add the same extra text to the front or the back of the
+          card text. This stays in place after you add a card, so the next card
+          can use it too.
+        </p>
+        <Field
+          label="Copy text"
+          hint="Include any spaces or punctuation you want beside the card text."
+        >
+          <input
+            className={inputClass}
+            name="copyText"
+            value={copyText}
+            onChange={(event) => onCopyTextChange(event.target.value)}
+          />
+        </Field>
+        <div className="grid items-start gap-x-3 sm:grid-cols-2">
+          <fieldset className="mb-2 px-2">
+            <legend className="mb-2 text-sm font-semibold text-slate-700">
+              Place the copy
+            </legend>
+            <div className={choiceRowClass}>
+              <label className={choiceClass}>
+                <input
+                  className={checkboxClass}
+                  type="radio"
+                  name="copyPlace"
+                  value="front"
+                  checked={copyPlace === "front"}
+                  onChange={() => onCopyPlaceChange("front")}
+                />
+                Front of the text
+              </label>
+              <label className={choiceClass}>
+                <input
+                  className={checkboxClass}
+                  type="radio"
+                  name="copyPlace"
+                  value="back"
+                  checked={copyPlace === "back"}
+                  onChange={() => onCopyPlaceChange("back")}
+                />
+                Back of the text
+              </label>
+            </div>
+          </fieldset>
+          <fieldset className="mb-2 px-2">
+            <legend className="mb-2 text-sm font-semibold text-slate-700">
+              Add the copy to
+            </legend>
+            <div className={choiceRowClass}>
+              <label className={choiceClass}>
+                <input
+                  className={checkboxClass}
+                  type="radio"
+                  name="copySide"
+                  value="front"
+                  checked={copySide === "front"}
+                  onChange={() => onCopySideChange("front")}
+                />
+                Front text
+              </label>
+              <label className={choiceClass}>
+                <input
+                  className={checkboxClass}
+                  type="radio"
+                  name="copySide"
+                  value="back"
+                  checked={copySide === "back"}
+                  onChange={() => onCopySideChange("back")}
+                />
+                Back text
+              </label>
+              <label className={choiceClass}>
+                <input
+                  className={checkboxClass}
+                  type="radio"
+                  name="copySide"
+                  value="both"
+                  checked={copySide === "both"}
+                  onChange={() => onCopySideChange("both")}
+                />
+                Both sides
+              </label>
+            </div>
+          </fieldset>
+        </div>
+      </fieldset>
+      <div className="grid items-start gap-x-3 sm:grid-cols-2">
+        <Field
+          label="Front image or sound"
+          hint="Optional. JPEG, PNG, GIF, WebP, MP3, WAV, OGG, or MP4 files are welcome."
+        >
+          <input
+            className={inputClass}
+            type="file"
+            name="frontFile"
+            accept="image/*,audio/*"
+          />
+        </Field>
+        <Field
+          label="Back image or sound"
+          hint="Optional. The same file kinds may accompany the answer."
+        >
+          <input
+            className={inputClass}
+            type="file"
+            name="backFile"
+            accept="image/*,audio/*"
+          />
+        </Field>
+      </div>
+      <button className={buttonClass} type="submit">
+        Add Card
+      </button>
+    </Form>
   );
 }
