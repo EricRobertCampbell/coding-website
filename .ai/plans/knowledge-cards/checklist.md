@@ -2,46 +2,46 @@
 
 ## Tests
 
-- [ ] Add failing Vitest coverage adjacent to `app/lib/scheduler.ts`
-- [ ] Add failing Vitest coverage adjacent to `app/lib/study-day.ts`
-- [ ] Add failing Vitest coverage adjacent to `app/lib/access.ts`
-- [ ] Add failing Vitest coverage adjacent to `app/lib/anonymize.ts`
-- [ ] Add failing Vitest coverage adjacent to `app/lib/helcim.ts`
-- [ ] Add failing Vitest coverage for comparison ranking
-- [ ] Add failing Vitest coverage for invite acceptance and payment coverage
+- [x] Add failing Vitest coverage adjacent to `app/lib/scheduler.ts`
+- [x] Add failing Vitest coverage adjacent to `app/lib/study-day.ts`
+- [x] Add failing Vitest coverage adjacent to `app/lib/access.ts`
+- [x] Add failing Vitest coverage adjacent to `app/lib/anonymize.ts`
+- [x] Add failing Vitest coverage adjacent to `app/lib/helcim.ts`
+- [x] Add failing Vitest coverage for comparison ranking
+- [x] Add failing Vitest coverage for invite acceptance and payment coverage
 
 ## App foundation
 
-- [ ] Scaffold React Router v7 TypeScript app without removing `.agents` or `.ai`
-- [ ] Add Drizzle schema, PGlite/Postgres client, and Postgres migration
-- [ ] Add `README.md` and `.env.example`
-- [ ] Add Better Auth with email signup and login
-- [ ] Add profile roles and initial admin rule
+- [x] Scaffold React Router v7 TypeScript app without removing `.agents` or `.ai`
+- [x] Add Drizzle schema, PGlite/Postgres client, and Postgres migration
+- [x] Add `README.md` and `.env.example`
+- [x] Add Better Auth with email signup and login
+- [x] Add profile roles and initial admin rule
 
 ## Study loop
 
-- [ ] Implement stacks, card sets, cards, image/sound upload, and Anki-style editor
-- [ ] Implement review, Yes/No, streak, and urgency selection
-- [ ] Implement daily grant, caps, latent stats, and study intention
-- [ ] Implement learner path pages
+- [x] Implement stacks, card sets, cards, image/sound upload, and Anki-style editor
+- [x] Implement review, Yes/No, streak, and urgency selection
+- [x] Implement daily grant, caps, latent stats, and study intention
+- [x] Implement learner path pages
 
 ## Roles, classes, curriculum
 
-- [ ] Implement public, teacher, and admin authorization
-- [ ] Implement classes, invites, and comparison modes
-- [ ] Implement curriculum outcome links and stack outcome lists
-- [ ] Implement feature stages
+- [x] Implement public, teacher, and admin authorization
+- [x] Implement classes, invites, and comparison modes
+- [x] Implement curriculum outcome links and stack outcome lists
+- [x] Implement feature stages
 
 ## Payments
 
-- [ ] Implement optional Helcim checkout, GST, hash check, webhook verification, and one-person or group coverage
+- [x] Implement optional Helcim checkout, GST, hash check, webhook verification, and one-person or group coverage
 
 ## Verification
 
-- [ ] Run `npm test`
-- [ ] Run `npm run build`
-- [ ] Exercise the learner path in the browser
+- [x] Run `npm test`
+- [x] Run `npm run build`
+- [x] Exercise the learner path in the browser
 
 ## Delivery
 
-- [ ] Commit on `cursor/knowledge-cards` and open a pull request into `main` if a remote exists. Do not merge it.
+- [x] Commit on `cursor/knowledge-cards` and open a pull request into `main` if a remote exists. Do not merge it.

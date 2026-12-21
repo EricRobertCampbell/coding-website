@@ -1,0 +1,81 @@
+import { Form, Link } from "react-router";
+
+export function Shell({
+  title,
+  user,
+  children,
+}: {
+  title: string;
+  user?: { name: string; role: string } | null;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#fff7d6,_#ffe8f3_45%,_#e7f7ff)] text-slate-800">
+      <header className="border-b border-white/70 bg-white/70 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+          <Link to={user ? "/home" : "/"} className="text-xl font-black tracking-tight text-fuchsia-700">
+            Bright Cards
+          </Link>
+          <nav aria-label="Main" className="flex flex-wrap items-center gap-3 text-sm font-semibold">
+            {user ? (
+              <>
+                <Link to="/home">Home</Link>
+                <Link to="/study">Study</Link>
+                <Link to="/stacks">Stacks</Link>
+                <Link to="/classes">Classes</Link>
+                <Link to="/compare">Compare</Link>
+                <Link to="/curriculum">Curriculum</Link>
+                <Link to="/stages">Stages</Link>
+                <Link to="/pay">Pay</Link>
+                {user.role === "admin" ? <Link to="/admin">Admin</Link> : null}
+                <Form method="post" action="/logout">
+                  <button className="rounded-full bg-fuchsia-600 px-3 py-1 text-white" type="submit">
+                    Log out
+                  </button>
+                </Form>
+              </>
+            ) : (
+              <>
+                <Link to="/login">Log in</Link>
+                <Link to="/signup">Sign up</Link>
+              </>
+            )}
+          </nav>
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        <h1 className="mb-6 text-3xl font-black text-sky-800">{title}</h1>
+        {children}
+      </main>
+    </div>
+  );
+}
+
+export function Panel({ children }: { children: React.ReactNode }) {
+  return (
+    <section className="rounded-3xl border border-white bg-white/80 p-6 shadow-lg shadow-fuchsia-100">
+      {children}
+    </section>
+  );
+}
+
+export function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="mb-4 block text-sm font-semibold text-slate-700">
+      <span className="mb-1 block">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+export const inputClass =
+  "w-full rounded-2xl border border-sky-200 bg-white px-3 py-2 text-base outline-none focus-visible:ring-4 focus-visible:ring-amber-300";
+
+export const buttonClass =
+  "rounded-full bg-amber-400 px-4 py-2 font-bold text-slate-900 shadow hover:bg-amber-300 focus-visible:ring-4 focus-visible:ring-fuchsia-300";
