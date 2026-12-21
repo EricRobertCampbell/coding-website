@@ -1,7 +1,7 @@
 import { Form, Link, redirect } from "react-router";
 import { and, eq } from "drizzle-orm";
 import { unlink } from "node:fs/promises";
-import { Field, Panel, Shell, buttonClass, inputClass, knowledgeCardClass, stackCardClass } from "~/components/shell";
+import { Field, Shell, buttonClass, inputClass, knowledgeCardClass, stackCardClass } from "~/components/shell";
 import { getDb } from "~/db/client";
 import {
   card,
@@ -92,9 +92,6 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     user,
     stack: current,
     cards,
-    sets,
-    curricula,
-    outcomes,
     listed: outcomes.filter((item) => listed.includes(item.id)),
     listedCurricula: curricula.filter((item) => listedCurriculumIds.includes(item.id)),
     canEdit: canEditStack({
@@ -125,34 +122,16 @@ export async function action({ request, params }: Route.ActionArgs) {
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "");
   try {
-    if (intent === "add-set") {
-      const title = String(form.get("title") ?? "").trim();
-      if (!title) return { error: "Please name the card set, then save it again." };
-      await db.insert(cardSet).values({
-        id: createId(),
-        stackId: current.id,
-        title,
-      });
-    }
     if (intent === "add-card") {
       const cardId = createId();
       await db.insert(card).values({
         id: cardId,
         stackId: current.id,
-        cardSetId: String(form.get("cardSetId") || "") || null,
         frontText: String(form.get("frontText") ?? ""),
         backText: String(form.get("backText") ?? ""),
       });
       await attachMedia(cardId, "front", form.get("frontFile"));
       await attachMedia(cardId, "back", form.get("backFile"));
-      const outcomeId = String(form.get("outcomeId") ?? "");
-      if (outcomeId) {
-        await db.insert(cardOutcome).values({ cardId, outcomeId });
-      }
-      const curriculumId = String(form.get("curriculumId") ?? "");
-      if (curriculumId) {
-        await db.insert(cardCurriculum).values({ cardId, curriculumId });
-      }
     }
     if (intent === "remove-card") {
       const cardId = String(form.get("cardId") ?? "");
@@ -174,38 +153,6 @@ export async function action({ request, params }: Route.ActionArgs) {
       await db.delete(card).where(eq(card.id, cardId));
       for (const row of mediaRows) {
         await unlink(row.path).catch(() => undefined);
-      }
-    }
-    if (intent === "link-stack") {
-      const outcomeId = String(form.get("outcomeId") ?? "");
-      if (outcomeId) {
-        await db.insert(stackOutcome).values({ stackId: current.id, outcomeId });
-      }
-    }
-    if (intent === "link-stack-curriculum") {
-      const curriculumId = String(form.get("curriculumId") ?? "");
-      if (curriculumId) {
-        await db
-          .insert(stackCurriculum)
-          .values({ stackId: current.id, curriculumId })
-          .onConflictDoNothing();
-      }
-    }
-    if (intent === "link-set") {
-      const cardSetId = String(form.get("cardSetId") ?? "");
-      const outcomeId = String(form.get("outcomeId") ?? "");
-      if (cardSetId && outcomeId) {
-        await db.insert(cardSetOutcome).values({ cardSetId, outcomeId });
-      }
-    }
-    if (intent === "link-set-curriculum") {
-      const cardSetId = String(form.get("cardSetId") ?? "");
-      const curriculumId = String(form.get("curriculumId") ?? "");
-      if (cardSetId && curriculumId) {
-        await db
-          .insert(cardSetCurriculum)
-          .values({ cardSetId, curriculumId })
-          .onConflictDoNothing();
       }
     }
   } catch (error) {
@@ -248,9 +195,8 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
           )}
         </p>
         <p className="mb-4">
-          This stack is {loaderData.stack.visibility}. A card, a set of cards, or
-          the stack itself may be linked to a curriculum or to a specific outcome
-          stored in the database. The curricula listed here are:{" "}
+          This stack is {loaderData.stack.visibility}. The curricula listed here
+          are:{" "}
           {loaderData.listedCurricula.length === 0
             ? "none yet"
             : `${loaderData.listedCurricula.map((item) => item.name).join(", ")}.`}{" "}
@@ -286,11 +232,11 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
                   {item.backText || "(no back text yet)"}
                 </span>
                 {loaderData.canEdit ? (
-                  <Form method="post" className="mt-3">
+                  <Form method="post" className="ml-auto">
                     <input type="hidden" name="intent" value="remove-card" />
                     <input type="hidden" name="cardId" value={item.id} />
                     <button
-                      className="text-sm font-bold text-rose-700 underline decoration-rose-300 underline-offset-2 hover:text-rose-800 focus-visible:ring-4 focus-visible:ring-amber-300"
+                      className="text-xs font-bold text-rose-700 underline decoration-rose-300 underline-offset-2 hover:text-rose-800 focus-visible:ring-4 focus-visible:ring-amber-300"
                       type="submit"
                     >
                       Remove from stack
@@ -321,161 +267,12 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
             <Field label="Back image or sound" hint="Optional. The same file kinds may accompany the answer.">
               <input className={inputClass} type="file" name="backFile" accept="image/*,audio/*" />
             </Field>
-            <Field label="Card set" hint="Leave this as no set if the card stands alone.">
-              <select className={inputClass} name="cardSetId" defaultValue="">
-                <option value="">No set</option>
-                {loaderData.sets.map((set) => (
-                  <option key={set.id} value={set.id}>
-                    {set.title}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Card curriculum" hint="Link this card to a whole curriculum if it teaches that course.">
-              <select className={inputClass} name="curriculumId" defaultValue="">
-                <option value="">No curriculum</option>
-                {loaderData.curricula.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Card outcome" hint="Link this card to a curriculum part if it teaches one.">
-              <select className={inputClass} name="outcomeId" defaultValue="">
-                <option value="">No outcome</option>
-                {loaderData.outcomes.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.curriculumName}: {item.code} {item.title}
-                  </option>
-                ))}
-              </select>
-            </Field>
             <button className={buttonClass} type="submit">
               Add Card
             </button>
           </Form>
         ) : null}
       </section>
-        {loaderData.canEdit ? (
-          <Panel>
-          <div className="space-y-8">
-            <Form method="post">
-              <input type="hidden" name="intent" value="add-set" />
-              <h2 className="mb-2 text-xl font-black">Add a card set</h2>
-              <p className="mb-3">
-                A set groups related cards. You may later link the whole set to a
-                curriculum outcome.
-              </p>
-              <Field label="Name of the new card set" hint="Choose a name you will recognize when linking outcomes.">
-                <input className={inputClass} name="title" />
-              </Field>
-              <button className={buttonClass} type="submit">
-                Add this set
-              </button>
-            </Form>
-            <Form method="post">
-              <input type="hidden" name="intent" value="link-set-curriculum" />
-              <h2 className="mb-2 text-xl font-black">Link a card set to a curriculum</h2>
-              <p className="mb-3">
-                This records that the set aims at a whole curriculum stored in
-                the database.
-              </p>
-              <Field label="Card set to link to a curriculum">
-                <select className={inputClass} name="cardSetId">
-                  {loaderData.sets.map((set) => (
-                    <option key={set.id} value={set.id}>
-                      {set.title}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Curriculum for that set">
-                <select className={inputClass} name="curriculumId">
-                  {loaderData.curricula.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <button className={buttonClass} type="submit">
-                Link this set to a curriculum
-              </button>
-            </Form>
-            <Form method="post">
-              <input type="hidden" name="intent" value="link-set" />
-              <h2 className="mb-2 text-xl font-black">Link a card set to an outcome</h2>
-              <p className="mb-3">
-                This records that every card in the set helps with that part of
-                the curriculum.
-              </p>
-              <Field label="Card set to link">
-                <select className={inputClass} name="cardSetId">
-                  {loaderData.sets.map((set) => (
-                    <option key={set.id} value={set.id}>
-                      {set.title}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Outcome for that set">
-                <select className={inputClass} name="outcomeId">
-                  {loaderData.outcomes.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.curriculumName}: {item.code} {item.title}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <button className={buttonClass} type="submit">
-                Link this set
-              </button>
-            </Form>
-            <Form method="post">
-              <input type="hidden" name="intent" value="link-stack-curriculum" />
-              <h2 className="mb-2 text-xl font-black">Link this whole stack to a curriculum</h2>
-              <p className="mb-3">
-                Use this when the stack aims at a whole curriculum stored in the
-                database. The stack page will then list that curriculum among its
-                targets.
-              </p>
-              <Field label="Curriculum for this stack">
-                <select className={inputClass} name="curriculumId">
-                  {loaderData.curricula.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <button className={buttonClass} type="submit">
-                Link this stack to a curriculum
-              </button>
-            </Form>
-            <Form method="post">
-              <input type="hidden" name="intent" value="link-stack" />
-              <h2 className="mb-2 text-xl font-black">Link this whole stack to an outcome</h2>
-              <p className="mb-3">
-                Use this when the stack as a whole aims at a curriculum part. The
-                stack page will then list that outcome among its targets.
-              </p>
-              <Field label="Outcome for this stack">
-                <select className={inputClass} name="outcomeId">
-                  {loaderData.outcomes.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.curriculumName}: {item.code} {item.title}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <button className={buttonClass} type="submit">
-                Link this stack
-              </button>
-            </Form>
-          </div>
-          </Panel>
-        ) : null}
     </Shell>
   );
 }
