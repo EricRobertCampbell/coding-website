@@ -8,6 +8,7 @@ import {
   cardOutcome,
   cardSet,
   cardSetOutcome,
+  curriculum,
   outcome,
   stack,
   stackOutcome,
@@ -36,7 +37,18 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   }
   const cards = await db.select().from(card).where(eq(card.stackId, current.id));
   const sets = await db.select().from(cardSet).where(eq(cardSet.stackId, current.id));
-  const outcomes = await db.select().from(outcome);
+  const outcomes = (
+    await db
+      .select({
+        id: outcome.id,
+        curriculumId: outcome.curriculumId,
+        code: outcome.code,
+        title: outcome.title,
+        curriculumName: curriculum.name,
+      })
+      .from(outcome)
+      .innerJoin(curriculum, eq(outcome.curriculumId, curriculum.id))
+  ).sort((left, right) => left.id.localeCompare(right.id));
   const stackLinks = await db
     .select()
     .from(stackOutcome)
@@ -169,7 +181,12 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
           Visibility: {loaderData.stack.visibility}. Outcomes:{" "}
           {loaderData.listed.length === 0
             ? "none yet"
-            : loaderData.listed.map((item) => `${item.code} ${item.title}`).join(", ")}
+            : loaderData.listed
+                .map(
+                  (item) =>
+                    `${item.curriculumName}, ${item.code} ${item.title}`,
+                )
+                .join(", ")}
         </p>
         {actionData?.error ? (
           <p className="mb-4 font-semibold text-rose-700" role="alert">
@@ -224,7 +241,7 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
                   <option value="">No outcome</option>
                   {loaderData.outcomes.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.code} {item.title}
+                      {item.curriculumName}: {item.code} {item.title}
                     </option>
                   ))}
                 </select>
@@ -248,7 +265,7 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
                 <select className={inputClass} name="outcomeId">
                   {loaderData.outcomes.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.code} {item.title}
+                      {item.curriculumName}: {item.code} {item.title}
                     </option>
                   ))}
                 </select>
@@ -263,7 +280,7 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
                 <select className={inputClass} name="outcomeId">
                   {loaderData.outcomes.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.code} {item.title}
+                      {item.curriculumName}: {item.code} {item.title}
                     </option>
                   ))}
                 </select>
