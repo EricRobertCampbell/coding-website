@@ -6,7 +6,7 @@ import {
   comparisonStackEstimates,
   groupEstimateForStack,
 } from "~/lib/comparison.server";
-import { stackEstimateDisplay } from "~/lib/stack-estimate";
+import { leastLikelyFirst, stackEstimateDisplay } from "~/lib/stack-estimate";
 import { applyDailyGrant, latentStats } from "~/lib/study.server";
 import type { Route } from "./+types/dashboard";
 
@@ -21,13 +21,15 @@ export async function loader({ request }: Route.LoaderArgs) {
   return {
     user,
     grant,
-    stats: stats.map((stat) => {
-      const group = peers ? groupEstimateForStack(peers, stat.stackId) : null;
-      return {
-        ...stat,
-        ranking: group === null ? null : rankingPercents(stat.latent, group),
-      };
-    }),
+    stats: leastLikelyFirst(
+      stats.map((stat) => {
+        const group = peers ? groupEstimateForStack(peers, stat.stackId) : null;
+        return {
+          ...stat,
+          ranking: group === null ? null : rankingPercents(stat.latent, group),
+        };
+      }),
+    ),
   };
 }
 

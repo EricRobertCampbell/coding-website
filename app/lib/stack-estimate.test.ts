@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { stackEstimateDisplay } from "./stack-estimate";
+import { leastLikelyFirst, stackEstimateDisplay } from "./stack-estimate";
+
+describe("leastLikelyFirst", () => {
+  it("places the lowest estimate first", () => {
+    expect(
+      leastLikelyFirst([
+        { title: "Known", latent: 0.8 },
+        { title: "Weak", latent: 0.4 },
+        { title: "Middle", latent: 0.5 },
+      ]).map((item) => item.title),
+    ).toEqual(["Weak", "Middle", "Known"]);
+  });
+});
 
 describe("stackEstimateDisplay", () => {
   it("asks for more data when the learner has not reviewed the stack", () => {

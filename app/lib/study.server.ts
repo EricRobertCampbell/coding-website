@@ -54,6 +54,26 @@ export async function applyDailyGrant(userId: string, now = new Date()) {
   return { today, granted };
 }
 
+export async function cardsByLikelihood(
+  userId: string,
+  stackId: string,
+  now = new Date(),
+) {
+  const db = await getDb();
+  const cards = await db.select().from(card).where(eq(card.stackId, stackId));
+  const estimated = [];
+  for (const current of cards) {
+    const results = await reviewsFor(userId, current.id);
+    const counts = weightedCounts(results, now);
+    estimated.push({
+      ...current,
+      title: current.frontText,
+      latent: betaMean(counts.successes, counts.failures),
+    });
+  }
+  return estimated;
+}
+
 export async function latentStats(userId: string, now = new Date()) {
   const db = await getDb();
   const stacks = await studyableStacks(userId);

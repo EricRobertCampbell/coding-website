@@ -1,12 +1,24 @@
 import { Link } from "react-router";
 import { Panel, Shell, buttonClass, stackCardClass } from "~/components/shell";
 import { requireUser } from "~/lib/session.server";
-import { studyableStacks } from "~/lib/study.server";
+import { leastLikelyFirst } from "~/lib/stack-estimate";
+import { latentStats, studyableStacks } from "~/lib/study.server";
 import type { Route } from "./+types/stacks";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const user = await requireUser(request);
-  return { user, stacks: await studyableStacks(user.id) };
+  const stats = await latentStats(user.id);
+  const stacks = await studyableStacks(user.id);
+  const latentById = new Map(stats.map((stat) => [stat.stackId, stat.latent]));
+  return {
+    user,
+    stacks: leastLikelyFirst(
+      stacks.map((stack) => ({
+        ...stack,
+        latent: latentById.get(stack.id) ?? 0.5,
+      })),
+    ),
+  };
 }
 
 export default function Stacks({ loaderData }: Route.ComponentProps) {

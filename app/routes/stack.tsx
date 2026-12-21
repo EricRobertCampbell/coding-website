@@ -28,7 +28,8 @@ import { createId } from "~/lib/ids";
 import { saveCardFile } from "~/lib/media.server";
 import { stackOutcomeIds } from "~/lib/outcomes";
 import { requireUser } from "~/lib/session.server";
-import { userCanStudyStack } from "~/lib/study.server";
+import { leastLikelyFirst } from "~/lib/stack-estimate";
+import { cardsByLikelihood, userCanStudyStack } from "~/lib/study.server";
 import type { Route } from "./+types/stack";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -45,7 +46,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       { status: 403 },
     );
   }
-  const cards = await db.select().from(card).where(eq(card.stackId, current.id));
+  const cards = leastLikelyFirst(await cardsByLikelihood(user.id, current.id));
   const sets = await db.select().from(cardSet).where(eq(cardSet.stackId, current.id));
   const { curricula, outcomes } = await readCurriculumFromDb();
   const stackLinks = await db
