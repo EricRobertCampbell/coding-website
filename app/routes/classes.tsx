@@ -51,11 +51,6 @@ export default function Classes({ loaderData, actionData }: Route.ComponentProps
   return (
     <Shell title="Classes, for shared study" user={loaderData.user}>
       <Panel>
-        <p className="mb-4">
-          A class gathers learners around a teacher. The teacher may invite
-          members and assign stacks. The site still works without a teacher: a
-          public learner may study alone.
-        </p>
         {loaderData.user.role === "teacher" || loaderData.user.role === "admin" ? (
           <Form method="post" className="mb-6">
             <Field
@@ -69,11 +64,7 @@ export default function Classes({ loaderData, actionData }: Route.ComponentProps
               Create this class
             </button>
           </Form>
-        ) : (
-          <p className="mb-4">
-            You may join a class from an invitation link a teacher has sent.
-          </p>
-        )}
+        ) : null}
         <h2 className="font-black">Your classes</h2>
         <ul>
           {[...loaderData.taught, ...loaderData.joined].length === 0 ? (
