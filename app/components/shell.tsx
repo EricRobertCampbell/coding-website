@@ -23,7 +23,7 @@ export function Shell({
                 <Link to="/study">Study</Link>
                 <Link to="/stacks">Stacks</Link>
                 <Link to="/classes">Classes</Link>
-                <Link to="/compare">Compare</Link>
+                <Link to="/compare">Progress</Link>
                 <Link to="/curriculum">Curriculum</Link>
                 <Link to="/stages">Stages</Link>
                 <Link to="/pay">Pay</Link>

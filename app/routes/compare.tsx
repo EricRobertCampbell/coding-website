@@ -77,10 +77,10 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Compare({ loaderData }: Route.ComponentProps) {
   return (
-    <Shell title="Compare" user={loaderData.user}>
+    <Shell title="Your progress" user={loaderData.user}>
       <Panel>
         <Form method="post" className="mb-6">
-          <Field label="Compare yourself to">
+          <Field label="Show">
             <select
               className={inputClass}
               name="mode"
@@ -92,21 +92,22 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
             </select>
           </Field>
           <button className={buttonClass} type="submit">
-            Save comparison
+            Save
           </button>
         </Form>
         {"stageOff" in loaderData && loaderData.stageOff ? (
           <p>
-            Comparison is turned off. Turn the comparison stage back on, then
-            return to this page.
+            This list is turned off. Turn the stage back on, then return to
+            this page.
           </p>
         ) : loaderData.mode === "none" ? (
-          <p>Comparison is off. Choose class or everyone to see names and ranks.</p>
+          <p>The list is off. Choose class or everyone to see names and ranks.</p>
         ) : (
           <ol>
             {loaderData.rows.map((row) => (
               <li key={row.userId}>
                 {row.rank}. {row.name} — {(row.score * 100).toFixed(0)}%
+                {row.userId === loaderData.user.id ? " (You!)" : ""}
               </li>
             ))}
           </ol>
