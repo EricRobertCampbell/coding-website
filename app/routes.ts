@@ -8,6 +8,7 @@ export default [
   route("invite/:token", "routes/invite.tsx"),
   route("home", "routes/dashboard.tsx"),
   route("study", "routes/study.tsx"),
+  route("study/:stackId", "routes/study-stack.tsx"),
   route("review", "routes/review.tsx"),
   route("stacks", "routes/stacks.tsx"),
   route("stacks/new", "routes/stacks-new.tsx"),

@@ -1,4 +1,4 @@
-import { Form, redirect } from "react-router";
+import { Form, Link, redirect } from "react-router";
 import { eq } from "drizzle-orm";
 import { Field, Panel, Shell, buttonClass, inputClass, knowledgeCardClass, stackCardClass } from "~/components/shell";
 import { getDb } from "~/db/client";
@@ -215,6 +215,15 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
   return (
     <Shell title={loaderData.stack.title} user={loaderData.user}>
       <section className={`${stackCardClass} mb-6`}>
+        <p className="mb-4">
+          {loaderData.cards.length === 0 ? (
+            "Add a card below, then return here to study this stack."
+          ) : (
+            <Link className={buttonClass} to={`/study/${loaderData.stack.id}`}>
+              Study this stack
+            </Link>
+          )}
+        </p>
         <p className="mb-4">
           This stack is {loaderData.stack.visibility}. A card, a set of cards, or
           the stack itself may be linked to a curriculum or to a specific outcome
