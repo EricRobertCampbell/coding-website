@@ -21,6 +21,7 @@ export function Shell({
               <>
                 <Link to="/home">Home</Link>
                 <Link to="/study">Study</Link>
+                <Link to="/tomorrow">Tomorrow</Link>
                 <Link to="/stacks">Stacks</Link>
                 <Link to="/classes">Classes</Link>
                 <Link to="/compare">Progress</Link>

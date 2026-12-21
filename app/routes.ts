@@ -10,6 +10,7 @@ export default [
   route("study", "routes/study.tsx"),
   route("study/:stackId", "routes/study-stack.tsx"),
   route("review", "routes/review.tsx"),
+  route("tomorrow", "routes/tomorrow.tsx"),
   route("stacks", "routes/stacks.tsx"),
   route("stacks/new", "routes/stacks-new.tsx"),
   route("stacks/:stackId", "routes/stack.tsx"),

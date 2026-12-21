@@ -21,11 +21,19 @@ import {
   type ReviewResult,
 } from "./scheduler";
 import {
+  DEFAULT_NEW_CARD_GRANT,
   daysBetween,
   edmontonDayKey,
   grantForLogin,
   remainingCaps,
 } from "./study-day";
+import {
+  forecastTomorrow,
+  mostLikelyTomorrowFirst,
+  newCardsGrantedOn,
+  seededRng,
+  type ForecastCard,
+} from "./tomorrow";
 
 export async function applyDailyGrant(userId: string, now = new Date()) {
   const db = await getDb();
@@ -434,4 +442,107 @@ async function canUserStudyStack(
     assignedClassIds: assigned.map((row) => row.classId),
     userClassIds: memberships.map((row) => row.classId),
   });
+}
+
+export async function tomorrowCardForecast(
+  userId: string,
+  role: Role,
+  now = new Date(),
+) {
+  const db = await getDb();
+  await applyDailyGrant(userId, now);
+  const [currentProfile] = await db
+    .select()
+    .from(profile)
+    .where(eq(profile.userId, userId))
+    .limit(1);
+  const stacks = [];
+  for (const item of await studyableStacks(userId)) {
+    if (await canUserStudyStack(userId, role, item)) {
+      stacks.push(item);
+    }
+  }
+  const intended = await intendedStackIds(userId);
+  const intendedSet = new Set(intended);
+  const forecastStacks =
+    intendedSet.size === 0
+      ? stacks
+      : stacks.filter((item) => intendedSet.has(item.id));
+  const forecastStackIds = new Set(forecastStacks.map((item) => item.id));
+  const today = edmontonDayKey(now);
+  const tomorrowDay = nextDayKey(today);
+  const reviews = await db
+    .select()
+    .from(review)
+    .where(eq(review.userId, userId));
+  const grants = await db
+    .select()
+    .from(cardGrant)
+    .where(eq(cardGrant.userId, userId));
+  const reviewsByCard = new Map<string, ReviewResult[]>();
+  for (const row of reviews) {
+    const list = reviewsByCard.get(row.cardId) ?? [];
+    list.push({ result: row.result, date: row.createdAt });
+    reviewsByCard.set(row.cardId, list);
+  }
+  for (const [cardId, results] of reviewsByCard) {
+    results.sort((left, right) => left.date.getTime() - right.date.getTime());
+    reviewsByCard.set(cardId, results);
+  }
+  const grantByCard = new Map(grants.map((row) => [row.cardId, row.grantedDay]));
+  const unseenCardIdsInGrantOrder: string[] = [];
+  const cards: ForecastCard[] = [];
+  for (const item of stacks) {
+    const stackCards = await db.select().from(card).where(eq(card.stackId, item.id));
+    for (const current of stackCards) {
+      const results = reviewsByCard.get(current.id) ?? [];
+      if (results.length === 0) {
+        unseenCardIdsInGrantOrder.push(current.id);
+      }
+      if (!forecastStackIds.has(item.id)) {
+        continue;
+      }
+      cards.push({
+        id: current.id,
+        stackId: item.id,
+        stackTitle: item.title,
+        frontText: current.frontText,
+        results,
+        grantedDay: grantByCard.get(current.id) ?? null,
+      });
+    }
+  }
+  const grantedTomorrowIds = new Set(
+    newCardsGrantedOn({
+      unseenCardIdsInGrantOrder,
+      grantCount: DEFAULT_NEW_CARD_GRANT,
+    }),
+  );
+  const newCap = Math.min(
+    currentProfile?.newCap ?? DEFAULT_NEW_CARD_GRANT,
+    DEFAULT_NEW_CARD_GRANT,
+  );
+  return {
+    today,
+    tomorrowDay,
+    usedIntention: intendedSet.size > 0,
+    stackCount: forecastStacks.length,
+    cards: mostLikelyTomorrowFirst(
+      forecastTomorrow({
+        cards,
+        now,
+        newCap,
+        olderCap: currentProfile?.olderCap ?? 400,
+        grantedTomorrowIds,
+        tomorrowDay,
+        rng: seededRng(`${userId}:${tomorrowDay}`),
+      }),
+    ),
+  };
+}
+
+function nextDayKey(day: string) {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
 }

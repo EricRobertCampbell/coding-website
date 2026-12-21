@@ -104,9 +104,12 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
             })}
           </ul>
         )}
-        <p className="mt-6">
+        <p className="mt-6 flex flex-wrap gap-3">
           <Link className={buttonClass} to="/study">
             Choose what to study
+          </Link>
+          <Link className={buttonClass} to="/tomorrow">
+            See tomorrow’s cards
           </Link>
         </p>
       </Panel>
