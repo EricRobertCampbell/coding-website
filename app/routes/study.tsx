@@ -1,10 +1,18 @@
 import { Form, Link, redirect } from "react-router";
 import { eq } from "drizzle-orm";
-import { Field, Panel, Shell, buttonClass, inputClass } from "~/components/shell";
+import {
+  Field,
+  Panel,
+  Shell,
+  buttonClass,
+  inputClass,
+  stackCardClass,
+} from "~/components/shell";
 import { getDb } from "~/db/client";
 import { intention, profile, studyDayStack } from "~/db/schema";
 import { requireUser } from "~/lib/session.server";
-import { applyDailyGrant, studyableStacks } from "~/lib/study.server";
+import { leastLikelyFirst } from "~/lib/stack-estimate";
+import { applyDailyGrant, latentStats, studyableStacks } from "~/lib/study.server";
 import { edmontonDayKey } from "~/lib/study-day";
 import type { Route } from "./+types/study";
 
@@ -12,6 +20,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   const user = await requireUser(request);
   await applyDailyGrant(user.id);
   const stacks = await studyableStacks(user.id);
+  const stats = await latentStats(user.id);
+  const latentById = new Map(stats.map((stat) => [stat.stackId, stat.latent]));
   const db = await getDb();
   const chosen = await db
     .select()
@@ -19,7 +29,12 @@ export async function loader({ request }: Route.LoaderArgs) {
     .where(eq(intention.userId, user.id));
   return {
     user,
-    stacks,
+    stacks: leastLikelyFirst(
+      stacks.map((stack) => ({
+        ...stack,
+        latent: latentById.get(stack.id) ?? 0.5,
+      })),
+    ),
     chosen: chosen.map((row) => row.stackId),
     profile: user.profile,
   };
@@ -83,8 +98,9 @@ export default function Study({ loaderData }: Route.ComponentProps) {
           <Form method="post">
             <fieldset className="mb-6">
               <legend className="mb-2 font-bold">Study with the most intention</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
               {loaderData.stacks.map((stack) => (
-                <div key={stack.id} className="mb-3 rounded-2xl bg-amber-50 p-3">
+                <div key={stack.id} className={stackCardClass}>
                   <label className="flex items-center gap-2 font-semibold">
                     <input
                       type="checkbox"
@@ -116,6 +132,7 @@ export default function Study({ loaderData }: Route.ComponentProps) {
                   </div>
                 </div>
               ))}
+              </div>
             </fieldset>
             <Field label="New cards per day">
               <input

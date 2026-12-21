@@ -59,6 +59,12 @@ export function Panel({ children }: { children: React.ReactNode }) {
   );
 }
 
+export const stackCardClass =
+  "rounded-2xl border-2 border-fuchsia-200 bg-white p-4 shadow-md shadow-fuchsia-100";
+
+export const knowledgeCardClass =
+  "rounded-2xl border border-sky-200 bg-sky-50 p-3 shadow-sm";
+
 export function Field({
   label,
   children,

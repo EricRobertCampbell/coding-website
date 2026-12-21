@@ -54,6 +54,26 @@ export async function applyDailyGrant(userId: string, now = new Date()) {
   return { today, granted };
 }
 
+export async function cardsByLikelihood(
+  userId: string,
+  stackId: string,
+  now = new Date(),
+) {
+  const db = await getDb();
+  const cards = await db.select().from(card).where(eq(card.stackId, stackId));
+  const estimated = [];
+  for (const current of cards) {
+    const results = await reviewsFor(userId, current.id);
+    const counts = weightedCounts(results, now);
+    estimated.push({
+      ...current,
+      title: current.frontText,
+      latent: betaMean(counts.successes, counts.failures),
+    });
+  }
+  return estimated;
+}
+
 export async function latentStats(userId: string, now = new Date()) {
   const db = await getDb();
   const stacks = await studyableStacks(userId);
@@ -61,8 +81,10 @@ export async function latentStats(userId: string, now = new Date()) {
   for (const item of stacks) {
     const cards = await db.select().from(card).where(eq(card.stackId, item.id));
     const scores = [];
+    let reviewCount = 0;
     for (const current of cards) {
       const results = await reviewsFor(userId, current.id);
+      reviewCount += results.length;
       const counts = weightedCounts(results, now);
       scores.push(betaMean(counts.successes, counts.failures));
     }
@@ -74,6 +96,7 @@ export async function latentStats(userId: string, now = new Date()) {
           ? 0.5
           : scores.reduce((sum, value) => sum + value, 0) / scores.length,
       cardCount: cards.length,
+      reviewCount,
     });
   }
   return stats;
