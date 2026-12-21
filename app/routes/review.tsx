@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Form, Link, redirect } from "react-router";
 import { eq } from "drizzle-orm";
-import { Panel, Shell, buttonClass, checkboxClass, studyCardClass } from "~/components/shell";
+import { Panel, Shell, buttonClass, studyCardClass } from "~/components/shell";
 import { getDb } from "~/db/client";
 import { cardMedia } from "~/db/schema";
 import { requireUser } from "~/lib/session.server";
@@ -48,8 +48,7 @@ export default function Review({ loaderData }: Route.ComponentProps) {
             <p className="mb-4">
               Read the front with care. When you are ready, show the back, then
               say whether you knew the answer. A Yes strengthens the card; a No
-              brings it back sooner. You may keep the card closed after you have
-              seen the back.
+              brings it back sooner.
             </p>
             <ReviewCard
               key={`${next.card.id}-${next.card.results.length}`}
@@ -71,61 +70,39 @@ function ReviewCard({
   media: Array<{ id: string; side: string; kind: string }>;
 }) {
   const [revealed, setRevealed] = useState(false);
-  const [keepClosed, setKeepClosed] = useState(false);
   const frontMedia = media.filter((item) => item.side === "front");
   const backMedia = media.filter((item) => item.side === "back");
-  const closed = keepClosed || !revealed;
 
   function openCard() {
-    if (keepClosed) return;
     setRevealed(true);
   }
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <label className="flex items-center gap-2 font-semibold">
-        <input
-          className={checkboxClass}
-          type="checkbox"
-          checked={keepClosed}
-          onChange={(event) => {
-            const nextKeepClosed = event.target.checked;
-            setKeepClosed(nextKeepClosed);
-            if (nextKeepClosed) {
-              setRevealed(false);
-            }
-          }}
-        />
-        Keep closed
-      </label>
       <div
-        className={`${studyCardClass} min-h-56 ${closed && !keepClosed ? "cursor-pointer transition duration-150 hover:border-fuchsia-400 hover:bg-amber-50" : ""}`}
-        onClick={closed ? openCard : undefined}
+        className={`${studyCardClass} min-h-56 ${revealed ? "" : "cursor-pointer transition duration-150 hover:border-fuchsia-400 hover:bg-amber-50"}`}
+        onClick={revealed ? undefined : openCard}
         onKeyDown={(event) => {
-          if (!closed) return;
+          if (revealed) return;
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
             openCard();
           }
         }}
-        role={closed && !keepClosed ? "button" : undefined}
-        tabIndex={closed && !keepClosed ? 0 : undefined}
-        aria-expanded={!closed}
+        role={revealed ? undefined : "button"}
+        tabIndex={revealed ? undefined : 0}
+        aria-expanded={revealed}
         aria-controls="card-back"
-        aria-label={
-          closed && !keepClosed ? "Show the back of this card" : undefined
-        }
+        aria-label={revealed ? undefined : "Show the back of this card"}
       >
         <CardSide title="Front" text={card.frontText} media={frontMedia} />
-        {closed ? (
+        {revealed ? null : (
           <p className="mt-6 text-center text-sm font-semibold text-slate-500">
-            {keepClosed
-              ? "This card is kept closed. Uncheck Keep closed when you are ready to see the back."
-              : "Click the card when you are ready to see the back."}
+            Click the card when you are ready to see the back.
           </p>
-        ) : null}
+        )}
       </div>
-      {closed ? null : (
+      {revealed ? (
         <div id="card-back" className={`${studyCardClass} bg-sky-50`}>
           <CardSide title="Back" text={card.backText} media={backMedia} />
           <Form method="post" className="mt-6 flex flex-wrap justify-center gap-3">
@@ -143,7 +120,7 @@ function ReviewCard({
             </button>
           </Form>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
