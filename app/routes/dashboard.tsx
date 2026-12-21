@@ -15,10 +15,6 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
   return (
     <Shell title="Your latent stats" user={loaderData.user}>
       <Panel>
-        <p className="mb-4">
-          Today’s login is worth {loaderData.grant.granted} new cards. These
-          estimates are the model’s chance that you know each stack.
-        </p>
         {loaderData.stats.length === 0 ? (
           <p>
             You have no stacks yet. <Link to="/stacks/new">Create a stack</Link> or
