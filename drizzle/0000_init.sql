@@ -207,11 +207,14 @@ CREATE TABLE IF NOT EXISTS payment_coverage (
   PRIMARY KEY (payment_id, user_id)
 );
 INSERT INTO curriculum (id, name)
-VALUES ('alberta-programming', 'Alberta programming curriculum')
-ON CONFLICT (id) DO NOTHING;
+VALUES ('alberta-programming', 'Computer Science 3')
+ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name;
 INSERT INTO outcome (id, curriculum_id, code, title)
-VALUES ('classification-3-1', 'alberta-programming', '3.1', 'Classification 3.1')
-ON CONFLICT (id) DO NOTHING;
+VALUES ('classification-3-1', 'alberta-programming', '3.1', 'Demonstrate requirement analysis')
+ON CONFLICT (id) DO UPDATE SET
+  curriculum_id = EXCLUDED.curriculum_id,
+  code = EXCLUDED.code,
+  title = EXCLUDED.title;
 DELETE FROM outcome WHERE id IN ('math-30-1-01', 'math-30-1-02', 'math-30-1-03', 'math-30-1-04', 'math-30-1-05', 'math-30-1-06', 'math-30-1-07', 'math-30-1-08', 'math-30-1-09', 'math-30-1-10', 'math-30-1-11', 'math-30-1-12', 'math-30-1-13', 'math-30-1-14', 'math-30-1-15', 'math-30-1-16', 'math-30-1-17', 'math-30-1-18', 'math-30-1-19', 'math-30-1-20', 'math-30-1-21', 'math-30-1-22', 'math-30-1-23', 'math-30-1-24', 'math-30-2-01', 'math-30-2-02', 'math-30-2-03', 'math-30-2-04', 'math-30-2-05', 'math-30-2-06', 'math-30-2-07', 'math-30-2-08', 'math-30-2-09', 'math-30-2-10', 'math-30-2-11', 'math-30-2-12', 'math-30-2-13', 'math-30-2-14', 'math-30-2-15', 'math-30-2-16', 'math-30-2-17', 'math-30-3-01', 'math-30-3-02', 'math-30-3-03', 'math-30-3-04', 'math-30-3-05', 'math-30-3-06', 'math-30-3-07', 'math-30-3-08', 'math-30-3-09', 'math-30-3-10', 'math-30-3-11');
 DELETE FROM curriculum WHERE id IN ('alberta-math-30-2', 'alberta-math-30-3');
 INSERT INTO curriculum (id, name)

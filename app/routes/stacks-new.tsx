@@ -42,7 +42,7 @@ export default function NewStack({ loaderData, actionData }: Route.ComponentProp
         <Form method="post">
           <Field
             label="Title"
-            hint="A title such as Alberta classification helps you recognize the stack later."
+            hint="A title such as Computer Science 3 requirement analysis helps you recognize the stack later."
           >
             <input className={inputClass} name="title" required />
           </Field>
