@@ -71,6 +71,9 @@ export const stackCardInteractiveClass =
 export const knowledgeCardClass =
   "rounded-2xl border border-sky-200 bg-sky-50 p-3 shadow-sm";
 
+export const studyCardClass =
+  "mx-auto w-full max-w-xl rounded-3xl border-2 border-sky-300 bg-white p-8 text-left shadow-xl shadow-sky-100";
+
 export function Field({
   label,
   hint,
