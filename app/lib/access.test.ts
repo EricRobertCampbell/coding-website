@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canEditStack,
   canManageClass,
   canOpenAdmin,
   canStudyStack,
@@ -59,6 +60,20 @@ describe("canManageClass", () => {
         userId: "t1",
         teacherId: "t2",
       }),
+    ).toBe(false);
+  });
+});
+
+describe("canEditStack", () => {
+  it("lets the owner and an admin add cards, and refuses another public user", () => {
+    expect(
+      canEditStack({ ownerId: "owner", userId: "owner", role: "public" }),
+    ).toBe(true);
+    expect(
+      canEditStack({ ownerId: "owner", userId: "admin", role: "admin" }),
+    ).toBe(true);
+    expect(
+      canEditStack({ ownerId: "owner", userId: "other", role: "public" }),
     ).toBe(false);
   });
 });

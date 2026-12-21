@@ -247,7 +247,7 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
           </p>
         ) : null}
         <h2 className="mb-2 text-xl font-black">Cards</h2>
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="mb-6 grid gap-3 sm:grid-cols-2">
           {loaderData.cards.map((item) => (
             <li key={item.id} className={knowledgeCardClass}>
               <span className="block font-semibold">
@@ -259,6 +259,57 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
             </li>
           ))}
         </ul>
+        {loaderData.canEdit ? (
+          <Form method="post" encType="multipart/form-data">
+            <input type="hidden" name="intent" value="add-card" />
+            <h2 className="mb-2 text-xl font-black">Add Card</h2>
+            <Field label="Front text">
+              <textarea className={inputClass} name="frontText" />
+            </Field>
+            <Field label="Back text">
+              <textarea className={inputClass} name="backText" />
+            </Field>
+            <Field label="Front image or sound">
+              <input className={inputClass} type="file" name="frontFile" accept="image/*,audio/*" />
+            </Field>
+            <Field label="Back image or sound">
+              <input className={inputClass} type="file" name="backFile" accept="image/*,audio/*" />
+            </Field>
+            <Field label="Card set">
+              <select className={inputClass} name="cardSetId" defaultValue="">
+                <option value="">No set</option>
+                {loaderData.sets.map((set) => (
+                  <option key={set.id} value={set.id}>
+                    {set.title}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Card curriculum">
+              <select className={inputClass} name="curriculumId" defaultValue="">
+                <option value="">No curriculum</option>
+                {loaderData.curricula.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Card outcome">
+              <select className={inputClass} name="outcomeId" defaultValue="">
+                <option value="">No outcome</option>
+                {loaderData.outcomes.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.curriculumName}: {item.code} {item.title}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <button className={buttonClass} type="submit">
+              Add Card
+            </button>
+          </Form>
+        ) : null}
       </section>
         {loaderData.canEdit ? (
           <Panel>
@@ -270,54 +321,6 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
               </Field>
               <button className={buttonClass} type="submit">
                 Add set
-              </button>
-            </Form>
-            <Form method="post" encType="multipart/form-data">
-              <input type="hidden" name="intent" value="add-card" />
-              <Field label="Front text">
-                <textarea className={inputClass} name="frontText" />
-              </Field>
-              <Field label="Back text">
-                <textarea className={inputClass} name="backText" />
-              </Field>
-              <Field label="Front image or sound">
-                <input className={inputClass} type="file" name="frontFile" accept="image/*,audio/*" />
-              </Field>
-              <Field label="Back image or sound">
-                <input className={inputClass} type="file" name="backFile" accept="image/*,audio/*" />
-              </Field>
-              <Field label="Card set">
-                <select className={inputClass} name="cardSetId" defaultValue="">
-                  <option value="">No set</option>
-                  {loaderData.sets.map((set) => (
-                    <option key={set.id} value={set.id}>
-                      {set.title}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Card curriculum">
-                <select className={inputClass} name="curriculumId" defaultValue="">
-                  <option value="">No curriculum</option>
-                  {loaderData.curricula.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Card outcome">
-                <select className={inputClass} name="outcomeId" defaultValue="">
-                  <option value="">No outcome</option>
-                  {loaderData.outcomes.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.curriculumName}: {item.code} {item.title}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <button className={buttonClass} type="submit">
-                Add card
               </button>
             </Form>
             <Form method="post">
