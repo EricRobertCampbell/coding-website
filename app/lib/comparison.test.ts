@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { rankLearners } from "./comparison";
+import { rankLearners, rankingPercents } from "./comparison";
+
+describe("rankingPercents", () => {
+  it("shows the learner estimate beside the group estimate", () => {
+    expect(rankingPercents(0.666, 0.52)).toBe("67% / 52%");
+  });
+});
 
 describe("rankLearners", () => {
   it("ranks by mean latent success, highest first, and anonymizes minors in public", () => {

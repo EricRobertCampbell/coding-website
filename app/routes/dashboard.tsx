@@ -1,6 +1,11 @@
 import { Link } from "react-router";
 import { Panel, Shell, buttonClass, stackCardClass } from "~/components/shell";
 import { requireUser } from "~/lib/session.server";
+import { rankingPercents } from "~/lib/comparison";
+import {
+  comparisonStackEstimates,
+  groupEstimateForStack,
+} from "~/lib/comparison.server";
 import { stackEstimateDisplay } from "~/lib/stack-estimate";
 import { applyDailyGrant, latentStats } from "~/lib/study.server";
 import type { Route } from "./+types/dashboard";
@@ -9,7 +14,21 @@ export async function loader({ request }: Route.LoaderArgs) {
   const user = await requireUser(request);
   const grant = await applyDailyGrant(user.id);
   const stats = await latentStats(user.id);
-  return { user, grant, stats };
+  const peers = await comparisonStackEstimates(
+    user.id,
+    user.profile.comparisonMode,
+  );
+  return {
+    user,
+    grant,
+    stats: stats.map((stat) => {
+      const group = peers ? groupEstimateForStack(peers, stat.stackId) : null;
+      return {
+        ...stat,
+        ranking: group === null ? null : rankingPercents(stat.latent, group),
+      };
+    }),
+  };
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
@@ -28,6 +47,11 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
               return (
                 <li key={stat.stackId} className={stackCardClass}>
                   <strong className="block text-sky-800">{stat.title}</strong>
+                  {stat.ranking ? (
+                    <p className="mt-1 text-sm font-semibold">
+                      Ranking: {stat.ranking}
+                    </p>
+                  ) : null}
                   {estimate.kind === "incomplete" ? (
                     <div className="mt-2">
                       <p className="font-semibold text-amber-800" role="status">

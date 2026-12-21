@@ -23,6 +23,10 @@ export function rankLearners(
     .map((learner, index) => ({ ...learner, rank: index + 1 }));
 }
 
+export function rankingPercents(own: number, group: number) {
+  return `${Math.round(own * 100)}% / ${Math.round(group * 100)}%`;
+}
+
 function mean(values: number[]) {
   if (values.length === 0) {
     return 0.5;
