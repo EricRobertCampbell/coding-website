@@ -61,8 +61,10 @@ export async function latentStats(userId: string, now = new Date()) {
   for (const item of stacks) {
     const cards = await db.select().from(card).where(eq(card.stackId, item.id));
     const scores = [];
+    let reviewCount = 0;
     for (const current of cards) {
       const results = await reviewsFor(userId, current.id);
+      reviewCount += results.length;
       const counts = weightedCounts(results, now);
       scores.push(betaMean(counts.successes, counts.failures));
     }
@@ -74,6 +76,7 @@ export async function latentStats(userId: string, now = new Date()) {
           ? 0.5
           : scores.reduce((sum, value) => sum + value, 0) / scores.length,
       cardCount: cards.length,
+      reviewCount,
     });
   }
   return stats;

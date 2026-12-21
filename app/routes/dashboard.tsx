@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { Panel, Shell, buttonClass, stackCardClass } from "~/components/shell";
 import { requireUser } from "~/lib/session.server";
+import { stackEstimateDisplay } from "~/lib/stack-estimate";
 import { applyDailyGrant, latentStats } from "~/lib/study.server";
 import type { Route } from "./+types/dashboard";
 
@@ -22,15 +23,50 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           </p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {loaderData.stats.map((stat) => (
-              <li key={stat.stackId} className={stackCardClass}>
-                <strong className="block text-sky-800">{stat.title}</strong>
-                <span className="mt-1 block">
-                  {(stat.latent * 100).toFixed(0)}% estimated success across{" "}
-                  {stat.cardCount} {stat.cardCount === 1 ? "card" : "cards"}
-                </span>
-              </li>
-            ))}
+            {loaderData.stats.map((stat) => {
+              const estimate = stackEstimateDisplay(stat.reviewCount, stat.latent);
+              return (
+                <li key={stat.stackId} className={stackCardClass}>
+                  <strong className="block text-sky-800">{stat.title}</strong>
+                  {estimate.kind === "incomplete" ? (
+                    <div className="mt-2">
+                      <p className="font-semibold text-amber-800" role="status">
+                        Incomplete
+                      </p>
+                      <Link
+                        className="mt-2 inline-block font-semibold text-fuchsia-700 underline"
+                        to={
+                          stat.cardCount === 0
+                            ? `/stacks/${stat.stackId}`
+                            : "/study"
+                        }
+                      >
+                        Add more data
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="mt-2">
+                      <div
+                        className="h-3 overflow-hidden rounded-full bg-slate-100"
+                        role="meter"
+                        aria-label={`${stat.title} estimated correct cards`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={estimate.percent}
+                      >
+                        <div
+                          className="h-full rounded-full bg-emerald-400"
+                          style={{ width: `${estimate.percent}%` }}
+                        />
+                      </div>
+                      <p className="mt-1 text-sm font-semibold">
+                        {estimate.percent}% estimated correct
+                      </p>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
         <p className="mt-6">
