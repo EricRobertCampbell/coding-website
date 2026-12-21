@@ -1,5 +1,6 @@
 import { Form, Link, redirect } from "react-router";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { unlink } from "node:fs/promises";
 import { Field, Panel, Shell, buttonClass, inputClass, knowledgeCardClass, stackCardClass } from "~/components/shell";
 import { getDb } from "~/db/client";
 import {
@@ -153,6 +154,28 @@ export async function action({ request, params }: Route.ActionArgs) {
         await db.insert(cardCurriculum).values({ cardId, curriculumId });
       }
     }
+    if (intent === "remove-card") {
+      const cardId = String(form.get("cardId") ?? "");
+      const [existing] = await db
+        .select()
+        .from(card)
+        .where(and(eq(card.id, cardId), eq(card.stackId, current.id)))
+        .limit(1);
+      if (!existing) {
+        return {
+          error:
+            "That card is not in this stack. Please refresh the page and try again.",
+        };
+      }
+      const mediaRows = await db
+        .select()
+        .from(cardMedia)
+        .where(eq(cardMedia.cardId, cardId));
+      await db.delete(card).where(eq(card.id, cardId));
+      for (const row of mediaRows) {
+        await unlink(row.path).catch(() => undefined);
+      }
+    }
     if (intent === "link-stack") {
       const outcomeId = String(form.get("outcomeId") ?? "");
       if (outcomeId) {
@@ -259,12 +282,28 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
                 <span className="mt-1 block text-slate-600">
                   {item.backText || "(no back text yet)"}
                 </span>
+                {loaderData.canEdit ? (
+                  <Form method="post" className="mt-3">
+                    <input type="hidden" name="intent" value="remove-card" />
+                    <input type="hidden" name="cardId" value={item.id} />
+                    <button
+                      className="text-sm font-bold text-rose-700 underline decoration-rose-300 underline-offset-2 hover:text-rose-800 focus-visible:ring-4 focus-visible:ring-amber-300"
+                      type="submit"
+                    >
+                      Remove from stack
+                    </button>
+                  </Form>
+                ) : null}
               </li>
             ))
           )}
         </ul>
         {loaderData.canEdit ? (
-          <Form method="post" encType="multipart/form-data">
+          <Form
+            method="post"
+            encType="multipart/form-data"
+            key={loaderData.cards.map((item) => item.id).join("|") || "empty"}
+          >
             <input type="hidden" name="intent" value="add-card" />
             <h2 className="mb-2 text-xl font-black">Add Card</h2>
             <Field label="Front text" hint="This is the question or prompt the learner will see first.">
