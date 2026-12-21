@@ -18,3 +18,43 @@ summary:focus-visible {
   outline: 3px solid #c026d3;
   outline-offset: 2px;
 }
+
+a.stack-card-link:hover,
+a.stack-card-link:focus-visible {
+  border-color: #d946ef;
+  background-color: #fffbeb;
+}
+
+.field:hover,
+.field:focus-within {
+  background-color: #fffbeb;
+}
+
+input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not(:disabled):hover,
+select:not(:disabled):hover,
+textarea:not(:disabled):hover {
+  border-color: #38bdf8;
+  background-color: #fffbeb;
+}
+
+input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not(:disabled):focus,
+select:not(:disabled):focus,
+textarea:not(:disabled):focus {
+  border-color: #c026d3;
+  background-color: #fffbeb;
+}
+
+input[type="checkbox"]:not(:disabled):hover,
+input[type="checkbox"]:not(:disabled):focus-visible,
+input[type="radio"]:not(:disabled):hover,
+input[type="radio"]:not(:disabled):focus-visible {
+  outline: 3px solid #fcd34d;
+  outline-offset: 2px;
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

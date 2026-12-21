@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Panel, Shell, buttonClass, stackCardClass } from "~/components/shell";
+import { Panel, Shell, buttonClass, stackCardLinkClass } from "~/components/shell";
 import { requireUser } from "~/lib/session.server";
 import { rankingPercents } from "~/lib/comparison";
 import {
@@ -57,7 +57,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
                 <li key={stat.stackId}>
                   <Link
                     to={studyPath}
-                    className={`${stackCardClass} block focus-visible:ring-4 focus-visible:ring-amber-300`}
+                    className={`stack-card-link ${stackCardLinkClass}`}
                     aria-label={`${actionLabel}: ${stat.title}`}
                   >
                     <strong className="block text-sky-800">{stat.title}</strong>

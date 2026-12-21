@@ -1,6 +1,6 @@
 import { Form, Link, redirect } from "react-router";
 import { eq } from "drizzle-orm";
-import { Field, Panel, Shell, buttonClass, inputClass } from "~/components/shell";
+import { Field, Panel, Shell, buttonClass, checkboxClass, inputClass } from "~/components/shell";
 import { getDb } from "~/db/client";
 import { profile, user } from "~/db/schema";
 import { getAuth } from "~/lib/auth.server";
@@ -88,7 +88,7 @@ export default function Signup({ actionData }: Route.ComponentProps) {
             <input className={inputClass} type="password" name="password" required minLength={8} />
           </Field>
           <label className="mb-4 flex items-center gap-2 font-semibold">
-            <input type="checkbox" name="isMinor" />
+            <input className={checkboxClass} type="checkbox" name="isMinor" />
             I am under 18
           </label>
           {actionData?.error ? (

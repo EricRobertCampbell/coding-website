@@ -62,6 +62,12 @@ export function Panel({ children }: { children: React.ReactNode }) {
 export const stackCardClass =
   "rounded-2xl border-2 border-fuchsia-200 bg-white p-4 shadow-md shadow-fuchsia-100";
 
+export const stackCardLinkClass =
+  `${stackCardClass} block cursor-pointer transition duration-150 hover:border-fuchsia-500 hover:bg-amber-50 hover:shadow-lg hover:shadow-fuchsia-200 focus-visible:border-fuchsia-500 focus-visible:bg-amber-50 focus-visible:ring-4 focus-visible:ring-amber-300`;
+
+export const stackCardInteractiveClass =
+  `${stackCardClass} transition duration-150 hover:border-fuchsia-400 hover:bg-amber-50/70 focus-within:border-fuchsia-500 focus-within:bg-amber-50 focus-within:ring-4 focus-within:ring-amber-300`;
+
 export const knowledgeCardClass =
   "rounded-2xl border border-sky-200 bg-sky-50 p-3 shadow-sm";
 
@@ -75,7 +81,7 @@ export function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="mb-4 block text-sm font-semibold text-slate-700">
+    <label className="field mb-4 block rounded-2xl p-2 text-sm font-semibold text-slate-700 transition duration-150 hover:bg-amber-50 focus-within:bg-amber-50 focus-within:ring-4 focus-within:ring-amber-300">
       <span className="mb-1 block">{label}</span>
       {hint ? <span className="mb-1 block font-medium text-slate-600">{hint}</span> : null}
       {children}
@@ -84,7 +90,10 @@ export function Field({
 }
 
 export const inputClass =
-  "w-full rounded-2xl border border-sky-200 bg-white px-3 py-2 text-base outline-none focus-visible:ring-4 focus-visible:ring-amber-300";
+  "w-full rounded-2xl border border-sky-200 bg-white px-3 py-2 text-base outline-none transition duration-150 hover:border-sky-400 hover:bg-amber-50 focus:border-fuchsia-500 focus:bg-amber-50 focus-visible:ring-4 focus-visible:ring-amber-300";
+
+export const checkboxClass =
+  "size-4 accent-fuchsia-600 transition duration-150 hover:outline hover:outline-2 hover:outline-offset-2 hover:outline-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-600";
 
 export const buttonClass =
   "rounded-full bg-amber-400 px-4 py-2 font-bold text-slate-900 shadow hover:bg-amber-300 focus-visible:ring-4 focus-visible:ring-fuchsia-300";
