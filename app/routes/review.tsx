@@ -69,18 +69,11 @@ export default function Review({ loaderData }: Route.ComponentProps) {
           </p>
         ) : null}
         {next.kind === "card" && next.card ? (
-          <>
-            <p className="mb-4">
-              Read the front with care. When you are ready, show the back, then
-              say whether you knew the answer. A Yes strengthens the card; a No
-              brings it back sooner.
-            </p>
-            <ReviewCard
-              key={`${next.card.id}-${next.card.results.length}`}
-              card={next.card}
-              media={media}
-            />
-          </>
+          <ReviewCard
+            key={`${next.card.id}-${next.card.results.length}`}
+            card={next.card}
+            media={media}
+          />
         ) : null}
       </Panel>
     </Shell>
