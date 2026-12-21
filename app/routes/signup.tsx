@@ -60,7 +60,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Signup({ actionData }: Route.ComponentProps) {
   return (
-    <Shell title="Create your Bright Cards account">
+    <Shell title="Create your Alacrity account">
       <Panel>
         <p className="mb-4">
           A new account lets you study, keep stacks, and join a class by
