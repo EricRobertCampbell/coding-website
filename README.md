@@ -1,87 +1,33 @@
-# Welcome to React Router!
+# Bright Cards
 
-A modern, production-ready template for building full-stack React applications using React Router.
+A TypeScript knowledge-card site with Anki-style review, urgency scheduling, classes, curriculum links, and optional Helcim payments.
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
-
-## Features
-
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
-
-## Getting Started
-
-### Installation
-
-Install the dependencies:
+## Local setup
 
 ```bash
 npm install
-```
-
-### Development
-
-Start the development server with HMR:
-
-```bash
+cp .env.example .env
 npm run dev
 ```
 
-Your application will be available at `http://localhost:5173`.
+If `DATABASE_URL` is empty, the app uses a local PGlite database in `pglite/`. Set `DATABASE_URL` to a Supabase Postgres URL in Canada Central for hosted data.
 
-## Building for Production
+The first account becomes admin unless `ADMIN_EMAIL` matches a later signup.
 
-Create a production build:
+## Study rules
+
+- Each logged-in Alberta day grants 20 new cards.
+- Older cards enter only when the scheduler selects them, default cap 400.
+- Cards rank by urgency from the flashcard Beta sample and the current Yes streak.
+- A new day does not reset stored card state.
+
+## Payments
+
+Study works without payment. Set `PAYMENT_AMOUNT_CAD` and `HELCIM_API_TOKEN` to enable checkout. HelcimPay.js needs HTTPS on a deployed host.
+
+## Checks
 
 ```bash
+npm test
 npm run build
 ```
-
-## Deployment
-
-### Docker Deployment
-
-To build and run using Docker:
-
-```bash
-docker build -t my-app .
-
-# Run the container
-docker run -p 3000:3000 my-app
-```
-
-The containerized application can be deployed to any platform that supports Docker, including:
-
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
-
-### DIY Deployment
-
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
-
-Make sure to deploy the output of `npm run build`
-
-```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
-```
-
-## Styling
-
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
-
----
-
-Built with ❤️ using React Router.

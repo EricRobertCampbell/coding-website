@@ -1,6 +1,6 @@
 # Plan
 
-Status: Implementing
+Status: Done
 
 Approved 21 Dec 2026 by `/runthrough-feature` after a non-blocking plan review. Implementation started the same day.
 

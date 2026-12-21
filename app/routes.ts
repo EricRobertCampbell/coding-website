@@ -1,3 +1,25 @@
-import { type RouteConfig, index } from "@react-router/dev/routes";
+import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
-export default [index("routes/home.tsx")] satisfies RouteConfig;
+export default [
+  index("routes/home.tsx"),
+  route("login", "routes/login.tsx"),
+  route("signup", "routes/signup.tsx"),
+  route("logout", "routes/logout.tsx"),
+  route("invite/:token", "routes/invite.tsx"),
+  route("home", "routes/dashboard.tsx"),
+  route("study", "routes/study.tsx"),
+  route("review", "routes/review.tsx"),
+  route("stacks", "routes/stacks.tsx"),
+  route("stacks/new", "routes/stacks-new.tsx"),
+  route("stacks/:stackId", "routes/stack.tsx"),
+  route("classes", "routes/classes.tsx"),
+  route("classes/:classId", "routes/class.tsx"),
+  route("compare", "routes/compare.tsx"),
+  route("curriculum", "routes/curriculum.tsx"),
+  route("stages", "routes/stages.tsx"),
+  route("pay", "routes/pay.tsx"),
+  route("admin", "routes/admin.tsx"),
+  route("media/:mediaId", "routes/media.tsx"),
+  route("api/auth/*", "routes/api.auth.$.ts"),
+  route("api/payments/webhook", "routes/api.payments.webhook.ts"),
+] satisfies RouteConfig;

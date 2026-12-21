@@ -1,0 +1,119 @@
+import { Form, Link, redirect } from "react-router";
+import { eq } from "drizzle-orm";
+import { Panel, Shell, buttonClass } from "~/components/shell";
+import { getDb } from "~/db/client";
+import { cardMedia } from "~/db/schema";
+import { requireUser } from "~/lib/session.server";
+import { nextStudyCard, recordReview } from "~/lib/study.server";
+import type { Route } from "./+types/review";
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const user = await requireUser(request);
+  const next = await nextStudyCard(user.id, user.role);
+  if (next.kind !== "card" || !next.card) {
+    return { user, next, media: [] };
+  }
+  const db = await getDb();
+  const media = await db
+    .select()
+    .from(cardMedia)
+    .where(eq(cardMedia.cardId, next.card.id));
+  return { user, next, media };
+}
+
+export async function action({ request }: Route.ActionArgs) {
+  const user = await requireUser(request);
+  const form = await request.formData();
+  const cardId = String(form.get("cardId") ?? "");
+  const result = String(form.get("result") ?? "") === "yes";
+  await recordReview({ userId: user.id, cardId, result });
+  throw redirect("/review");
+}
+
+export default function Review({ loaderData }: Route.ComponentProps) {
+  const { next, media } = loaderData;
+  return (
+    <Shell title="Review" user={loaderData.user}>
+      <Panel>
+        {next.kind === "no-intention" ? (
+          <p>
+            Choose at least one stack to study. <Link to="/study">Go to study setup</Link>.
+          </p>
+        ) : null}
+        {next.kind === "done" ? (
+          <p>
+            Today’s caps are finished, or there are no eligible cards left.{" "}
+            <Link to="/study">Change your stacks or caps</Link>, or come back after
+            the next login day.
+          </p>
+        ) : null}
+        {next.kind === "card" && next.card ? (
+          <ReviewCard card={next.card} media={media} />
+        ) : null}
+      </Panel>
+    </Shell>
+  );
+}
+
+function ReviewCard({
+  card,
+  media,
+}: {
+  card: { id: string; frontText: string; backText: string };
+  media: Array<{ id: string; side: string; kind: string }>;
+}) {
+  return (
+    <div>
+      <CardSide title="Front" text={card.frontText} media={media.filter((item) => item.side === "front")} />
+      <details className="mt-4 rounded-2xl bg-sky-50 p-4">
+        <summary className="cursor-pointer font-bold">Show the back</summary>
+        <CardSide title="Back" text={card.backText} media={media.filter((item) => item.side === "back")} />
+        <Form method="post" className="mt-4 flex gap-3">
+          <input type="hidden" name="cardId" value={card.id} />
+          <button className={buttonClass} name="result" value="yes" type="submit">
+            Yes
+          </button>
+          <button
+            className="rounded-full bg-rose-300 px-4 py-2 font-bold"
+            name="result"
+            value="no"
+            type="submit"
+          >
+            No
+          </button>
+        </Form>
+      </details>
+    </div>
+  );
+}
+
+function CardSide({
+  title,
+  text,
+  media,
+}: {
+  title: string;
+  text: string;
+  media: Array<{ id: string; kind: string }>;
+}) {
+  return (
+    <div>
+      <h2 className="text-xl font-black">{title}</h2>
+      <p className="mt-2 text-lg">{text}</p>
+      {media.map((item) =>
+        item.kind === "image" ? (
+          <img
+            key={item.id}
+            className="mt-3 max-h-64 rounded-2xl"
+            src={`/media/${item.id}`}
+            alt={`${title} image`}
+          />
+        ) : (
+          <audio key={item.id} className="mt-3 w-full" controls src={`/media/${item.id}`}>
+            Your browser cannot play this sound. Open the card editor to replace the file.
+          </audio>
+        ),
+      )}
+    </div>
+  );
+}
