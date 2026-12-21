@@ -92,6 +92,12 @@ export function Field({
   );
 }
 
+export const choiceRowClass =
+  "flex flex-wrap items-center gap-x-4 gap-y-2";
+
+export const choiceClass =
+  "inline-flex items-center gap-2 font-semibold text-slate-700";
+
 export const inputClass =
   "w-full rounded-2xl border border-sky-200 bg-white px-3 py-2 text-base outline-none transition duration-150 hover:border-sky-400 hover:bg-amber-50 focus:border-fuchsia-500 focus:bg-amber-50 focus-visible:ring-4 focus-visible:ring-amber-300";
 
