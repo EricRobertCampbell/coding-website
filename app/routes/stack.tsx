@@ -4,11 +4,14 @@ import { Field, Panel, Shell, buttonClass, inputClass } from "~/components/shell
 import { getDb } from "~/db/client";
 import {
   card,
+  cardCurriculum,
   cardMedia,
   cardOutcome,
   cardSet,
+  cardSetCurriculum,
   cardSetOutcome,
   stack,
+  stackCurriculum,
   stackOutcome,
 } from "~/db/schema";
 import { canEditStack } from "~/lib/access";
@@ -36,39 +39,64 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   }
   const cards = await db.select().from(card).where(eq(card.stackId, current.id));
   const sets = await db.select().from(cardSet).where(eq(cardSet.stackId, current.id));
-  const { outcomes } = await readCurriculumFromDb();
+  const { curricula, outcomes } = await readCurriculumFromDb();
   const stackLinks = await db
     .select()
     .from(stackOutcome)
     .where(eq(stackOutcome.stackId, current.id));
+  const stackCurriculumLinks = await db
+    .select()
+    .from(stackCurriculum)
+    .where(eq(stackCurriculum.stackId, current.id));
   const setLinks = [];
+  const setCurriculumLinks = [];
   for (const set of sets) {
     const links = await db
       .select()
       .from(cardSetOutcome)
       .where(eq(cardSetOutcome.cardSetId, set.id));
     setLinks.push(...links.map((link) => link.outcomeId));
+    const curriculumLinks = await db
+      .select()
+      .from(cardSetCurriculum)
+      .where(eq(cardSetCurriculum.cardSetId, set.id));
+    setCurriculumLinks.push(...curriculumLinks.map((link) => link.curriculumId));
   }
   const cardLinks = [];
+  const cardCurriculumLinks = [];
   for (const item of cards) {
     const links = await db
       .select()
       .from(cardOutcome)
       .where(eq(cardOutcome.cardId, item.id));
     cardLinks.push(...links.map((link) => link.outcomeId));
+    const curriculumLinks = await db
+      .select()
+      .from(cardCurriculum)
+      .where(eq(cardCurriculum.cardId, item.id));
+    cardCurriculumLinks.push(...curriculumLinks.map((link) => link.curriculumId));
   }
   const listed = stackOutcomeIds({
     stackOutcomeIds: stackLinks.map((link) => link.outcomeId),
     cardSetOutcomeIds: setLinks,
     cardOutcomeIds: cardLinks,
   });
+  const listedCurriculumIds = stackOutcomeIds({
+    stackOutcomeIds: stackCurriculumLinks.map((link) => link.curriculumId),
+    cardSetOutcomeIds: setCurriculumLinks,
+    cardOutcomeIds: cardCurriculumLinks,
+  });
   return {
     user,
     stack: current,
     cards,
     sets,
+    curricula,
     outcomes,
     listed: outcomes.filter((item) => listed.includes(item.id)),
+    listedCurricula: curricula.filter((item) =>
+      listedCurriculumIds.includes(item.id),
+    ),
     canEdit: canEditStack({
       ownerId: current.ownerId,
       userId: user.id,
@@ -121,6 +149,10 @@ export async function action({ request, params }: Route.ActionArgs) {
       if (outcomeId) {
         await db.insert(cardOutcome).values({ cardId, outcomeId });
       }
+      const curriculumId = String(form.get("curriculumId") ?? "");
+      if (curriculumId) {
+        await db.insert(cardCurriculum).values({ cardId, curriculumId });
+      }
     }
     if (intent === "link-stack") {
       const outcomeId = String(form.get("outcomeId") ?? "");
@@ -128,11 +160,30 @@ export async function action({ request, params }: Route.ActionArgs) {
         await db.insert(stackOutcome).values({ stackId: current.id, outcomeId });
       }
     }
+    if (intent === "link-stack-curriculum") {
+      const curriculumId = String(form.get("curriculumId") ?? "");
+      if (curriculumId) {
+        await db
+          .insert(stackCurriculum)
+          .values({ stackId: current.id, curriculumId })
+          .onConflictDoNothing();
+      }
+    }
     if (intent === "link-set") {
       const cardSetId = String(form.get("cardSetId") ?? "");
       const outcomeId = String(form.get("outcomeId") ?? "");
       if (cardSetId && outcomeId) {
         await db.insert(cardSetOutcome).values({ cardSetId, outcomeId });
+      }
+    }
+    if (intent === "link-set-curriculum") {
+      const cardSetId = String(form.get("cardSetId") ?? "");
+      const curriculumId = String(form.get("curriculumId") ?? "");
+      if (cardSetId && curriculumId) {
+        await db
+          .insert(cardSetCurriculum)
+          .values({ cardSetId, curriculumId })
+          .onConflictDoNothing();
       }
     }
   } catch (error) {
@@ -166,8 +217,12 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
     <Shell title={loaderData.stack.title} user={loaderData.user}>
       <Panel>
         <p className="mb-4">
-          Visibility: {loaderData.stack.visibility}. Outcomes are read from the
+          Visibility: {loaderData.stack.visibility}. Curricula are read from the
           database:{" "}
+          {loaderData.listedCurricula.length === 0
+            ? "none yet"
+            : loaderData.listedCurricula.map((item) => item.name).join(", ")}
+          . Outcomes are read from the database:{" "}
           {loaderData.listed.length === 0
             ? "none yet"
             : loaderData.listed
@@ -225,6 +280,16 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
                   ))}
                 </select>
               </Field>
+              <Field label="Card curriculum">
+                <select className={inputClass} name="curriculumId" defaultValue="">
+                  <option value="">No curriculum</option>
+                  {loaderData.curricula.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
               <Field label="Card outcome">
                 <select className={inputClass} name="outcomeId" defaultValue="">
                   <option value="">No outcome</option>
@@ -237,6 +302,30 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
               </Field>
               <button className={buttonClass} type="submit">
                 Add card
+              </button>
+            </Form>
+            <Form method="post">
+              <input type="hidden" name="intent" value="link-set-curriculum" />
+              <Field label="Card set to link to a curriculum">
+                <select className={inputClass} name="cardSetId">
+                  {loaderData.sets.map((set) => (
+                    <option key={set.id} value={set.id}>
+                      {set.title}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Curriculum for that set">
+                <select className={inputClass} name="curriculumId">
+                  {loaderData.curricula.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <button className={buttonClass} type="submit">
+                Link set to curriculum
               </button>
             </Form>
             <Form method="post">
@@ -261,6 +350,21 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
               </Field>
               <button className={buttonClass} type="submit">
                 Link set
+              </button>
+            </Form>
+            <Form method="post">
+              <input type="hidden" name="intent" value="link-stack-curriculum" />
+              <Field label="Link this stack to a curriculum">
+                <select className={inputClass} name="curriculumId">
+                  {loaderData.curricula.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <button className={buttonClass} type="submit">
+                Link stack to curriculum
               </button>
             </Form>
             <Form method="post">

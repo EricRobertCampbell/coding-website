@@ -30,26 +30,34 @@ export default function Curriculum({ loaderData }: Route.ComponentProps) {
         ) : (
           <p className="mb-4">
             These curricula and outcomes are read from the database. A card, a
-            set of cards, or a stack may link to any outcome listed here.
+            set of cards, or a stack may link to a curriculum, or to a specific
+            outcome listed under it.
           </p>
         )}
         {loaderData.stageOff ? null : loaderData.curricula.length === 0 ? (
           <p>The database has no curriculum rows yet.</p>
         ) : (
-          loaderData.curricula.map((item) => (
-            <section key={item.id} className="mb-4">
-              <h2 className="text-xl font-black">{item.name}</h2>
-              <ul>
-                {loaderData.outcomes
-                  .filter((row) => row.curriculumId === item.id)
-                  .map((row) => (
-                    <li key={row.id}>
-                      {row.code} {row.title}
-                    </li>
-                  ))}
-              </ul>
-            </section>
-          ))
+          loaderData.curricula.map((item) => {
+            const outcomes = loaderData.outcomes.filter(
+              (row) => row.curriculumId === item.id,
+            );
+            return (
+              <section key={item.id} className="mb-4">
+                <h2 className="text-xl font-black">{item.name}</h2>
+                {outcomes.length === 0 ? (
+                  <p>This curriculum is stored as a top-level curriculum.</p>
+                ) : (
+                  <ul>
+                    {outcomes.map((row) => (
+                      <li key={row.id}>
+                        {row.code} {row.title}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })
         )}
       </Panel>
     </Shell>
