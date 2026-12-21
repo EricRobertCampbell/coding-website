@@ -44,4 +44,4 @@
 
 ## Delivery
 
-- [ ] Commit on `cursor/knowledge-cards` and open a pull request into `main` if a remote exists. Do not merge it.
+- [x] Commit on `cursor/knowledge-cards` and open a pull request into `main` if a remote exists. Do not merge it.
