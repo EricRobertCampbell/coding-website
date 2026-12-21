@@ -19,8 +19,9 @@ export default function Tomorrow({ loaderData }: Route.ComponentProps) {
         <p className="mb-4">
           Each card shows the chance it appears tomorrow. That chance follows
           the same probability the scheduler uses: a weaker card, or a card
-          with a short Yes streak, is more likely to return. The list starts
-          with the cards most likely to appear.
+          with a short Yes streak, is more likely to return. A card you keep
+          missing can come back so often that other cards become less likely.
+          The list starts with the cards most likely to appear.
         </p>
         <p className="mb-4">
           {forecast.usedIntention
@@ -40,17 +41,19 @@ export default function Tomorrow({ loaderData }: Route.ComponentProps) {
             {forecast.cards.map((item, index) => (
               <li
                 key={item.id}
-                className={`${knowledgeCardClass} flex flex-wrap items-baseline gap-x-3 gap-y-1`}
+                className={`${knowledgeCardClass} grid gap-1 sm:grid-cols-[1fr_auto] sm:items-baseline`}
               >
-                <span className="font-black text-sky-800">{index + 1}.</span>
-                <span className="font-semibold">
-                  {item.frontText || "(no front text yet)"}
-                </span>
-                <span className="text-slate-600">{item.stackTitle}</span>
-                <span className="ml-auto font-bold text-fuchsia-800">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                  <span className="font-black text-sky-800">{index + 1}.</span>
+                  <span className="font-semibold">
+                    {item.frontText || "(no front text yet)"}
+                  </span>
+                  <span className="text-slate-600">{item.stackTitle}</span>
+                </div>
+                <span className="font-bold text-fuchsia-800 sm:text-right">
                   {appearancePercent(item.seenProbability)} chance tomorrow
                 </span>
-                <span className="w-full text-sm text-slate-600">
+                <span className="text-sm text-slate-600 sm:col-span-2">
                   Estimated chance of being correct tomorrow:{" "}
                   {Math.round(item.latent * 100)}%
                 </span>
