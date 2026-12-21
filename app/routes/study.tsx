@@ -5,7 +5,12 @@ import { getDb } from "~/db/client";
 import { intention, profile, studyDayStack } from "~/db/schema";
 import { requireUser } from "~/lib/session.server";
 import { leastLikelyFirst } from "~/lib/stack-estimate";
-import { applyDailyGrant, latentStats, studyableStacks } from "~/lib/study.server";
+import {
+  applyDailyGrant,
+  latentStats,
+  setStudyIntention,
+  studyableStacks,
+} from "~/lib/study.server";
 import { edmontonDayKey } from "~/lib/study-day";
 import type { Route } from "./+types/study";
 
@@ -47,10 +52,9 @@ export async function action({ request }: Route.ActionArgs) {
     })
     .where(eq(profile.userId, user.id));
 
-  await db.delete(intention).where(eq(intention.userId, user.id));
   const stackIds = form.getAll("stackId").map(String);
+  await setStudyIntention(user.id, stackIds);
   for (const stackId of stackIds) {
-    await db.insert(intention).values({ userId: user.id, stackId });
     const stackNew = form.get(`newCap-${stackId}`);
     const stackOlder = form.get(`olderCap-${stackId}`);
     const today = edmontonDayKey(new Date());

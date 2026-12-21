@@ -320,6 +320,43 @@ async function reviewsFor(userId: string, cardId: string): Promise<ReviewResult[
     .map((row) => ({ result: row.result, date: row.createdAt }));
 }
 
+export async function setStudyIntention(userId: string, stackIds: string[]) {
+  const db = await getDb();
+  await db.delete(intention).where(eq(intention.userId, userId));
+  for (const stackId of stackIds) {
+    await db.insert(intention).values({ userId, stackId });
+  }
+}
+
+export async function beginStudyOfStack({
+  userId,
+  role,
+  stackId,
+}: {
+  userId: string;
+  role: Role;
+  stackId: string;
+}) {
+  const db = await getDb();
+  const [current] = await db
+    .select()
+    .from(stack)
+    .where(eq(stack.id, stackId))
+    .limit(1);
+  if (!current || !(await canUserStudyStack(userId, role, current))) {
+    throw new Response(
+      "That stack is private. Please ask the owner to share it, or open a public stack instead.",
+      { status: 403 },
+    );
+  }
+  const cards = await db.select().from(card).where(eq(card.stackId, current.id));
+  if (cards.length === 0) {
+    return { kind: "empty" as const, stackId: current.id };
+  }
+  await setStudyIntention(userId, [current.id]);
+  return { kind: "ready" as const, stackId: current.id };
+}
+
 async function intendedStackIds(userId: string) {
   const db = await getDb();
   const rows = await db
