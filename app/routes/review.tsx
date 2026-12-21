@@ -78,32 +78,25 @@ function ReviewCard({
   }
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      <div
-        className={`${studyCardClass} min-h-56 ${revealed ? "" : "cursor-pointer transition duration-150 hover:border-fuchsia-400 hover:bg-amber-50"}`}
-        onClick={revealed ? undefined : openCard}
-        onKeyDown={(event) => {
-          if (revealed) return;
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            openCard();
-          }
-        }}
-        role={revealed ? undefined : "button"}
-        tabIndex={revealed ? undefined : 0}
-        aria-expanded={revealed}
-        aria-controls="card-back"
-        aria-label={revealed ? undefined : "Show the back of this card"}
-      >
-        <CardSide title="Front" text={card.frontText} media={frontMedia} />
-        {revealed ? null : (
-          <p className="mt-6 text-center text-sm font-semibold text-slate-500">
-            Click the card when you are ready to see the back.
-          </p>
-        )}
-      </div>
+    <div
+      className={`${studyCardClass} min-h-56 ${revealed ? "" : "cursor-pointer transition duration-150 hover:border-fuchsia-400 hover:bg-amber-50"}`}
+      onClick={revealed ? undefined : openCard}
+      onKeyDown={(event) => {
+        if (revealed) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openCard();
+        }
+      }}
+      role={revealed ? undefined : "button"}
+      tabIndex={revealed ? undefined : 0}
+      aria-expanded={revealed}
+      aria-controls="card-back"
+      aria-label={revealed ? undefined : "Show the back of this card"}
+    >
+      <CardSide title="Front" text={card.frontText} media={frontMedia} />
       {revealed ? (
-        <div id="card-back" className={`${studyCardClass} bg-sky-50`}>
+        <div id="card-back" className="mt-6 border-t border-sky-200 pt-6">
           <CardSide title="Back" text={card.backText} media={backMedia} />
           <Form method="post" className="mt-6 flex flex-wrap justify-center gap-3">
             <input type="hidden" name="cardId" value={card.id} />
@@ -120,7 +113,11 @@ function ReviewCard({
             </button>
           </Form>
         </div>
-      ) : null}
+      ) : (
+        <p className="mt-6 text-center text-sm font-semibold text-slate-500">
+          Click the card when you are ready to see the back.
+        </p>
+      )}
     </div>
   );
 }
