@@ -1,6 +1,14 @@
 import { Form, redirect } from "react-router";
 import { eq } from "drizzle-orm";
-import { Field, Panel, Shell, buttonClass, inputClass } from "~/components/shell";
+import {
+  Field,
+  Panel,
+  Shell,
+  buttonClass,
+  inputClass,
+  knowledgeCardClass,
+  stackCardClass,
+} from "~/components/shell";
 import { getDb } from "~/db/client";
 import {
   card,
@@ -215,7 +223,7 @@ async function attachMedia(cardId: string, side: string, value: FormDataEntryVal
 export default function StackPage({ loaderData, actionData }: Route.ComponentProps) {
   return (
     <Shell title={loaderData.stack.title} user={loaderData.user}>
-      <Panel>
+      <section className={`${stackCardClass} mb-6`}>
         <p className="mb-4">
           Visibility: {loaderData.stack.visibility}. Curricula are read from the
           database:{" "}
@@ -238,14 +246,21 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
           </p>
         ) : null}
         <h2 className="mb-2 text-xl font-black">Cards</h2>
-        <ul className="mb-6 space-y-2">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {loaderData.cards.map((item) => (
-            <li key={item.id} className="rounded-2xl bg-sky-50 px-3 py-2">
-              {item.frontText || "(no front text)"} → {item.backText || "(no back text)"}
+            <li key={item.id} className={knowledgeCardClass}>
+              <span className="block font-semibold">
+                {item.frontText || "(no front text)"}
+              </span>
+              <span className="mt-1 block text-slate-600">
+                {item.backText || "(no back text)"}
+              </span>
             </li>
           ))}
         </ul>
+      </section>
         {loaderData.canEdit ? (
+          <Panel>
           <div className="space-y-8">
             <Form method="post">
               <input type="hidden" name="intent" value="add-set" />
@@ -383,8 +398,8 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
               </button>
             </Form>
           </div>
+          </Panel>
         ) : null}
-      </Panel>
     </Shell>
   );
 }

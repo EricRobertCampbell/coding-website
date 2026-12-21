@@ -1,6 +1,13 @@
 import { Form, Link, redirect } from "react-router";
 import { eq } from "drizzle-orm";
-import { Field, Panel, Shell, buttonClass, inputClass } from "~/components/shell";
+import {
+  Field,
+  Panel,
+  Shell,
+  buttonClass,
+  inputClass,
+  stackCardClass,
+} from "~/components/shell";
 import { getDb } from "~/db/client";
 import { intention, profile, studyDayStack } from "~/db/schema";
 import { requireUser } from "~/lib/session.server";
@@ -83,8 +90,9 @@ export default function Study({ loaderData }: Route.ComponentProps) {
           <Form method="post">
             <fieldset className="mb-6">
               <legend className="mb-2 font-bold">Study with the most intention</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
               {loaderData.stacks.map((stack) => (
-                <div key={stack.id} className="mb-3 rounded-2xl bg-amber-50 p-3">
+                <div key={stack.id} className={stackCardClass}>
                   <label className="flex items-center gap-2 font-semibold">
                     <input
                       type="checkbox"
@@ -116,6 +124,7 @@ export default function Study({ loaderData }: Route.ComponentProps) {
                   </div>
                 </div>
               ))}
+              </div>
             </fieldset>
             <Field label="New cards per day">
               <input

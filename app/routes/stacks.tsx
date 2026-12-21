@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Panel, Shell, buttonClass } from "~/components/shell";
+import { Panel, Shell, buttonClass, stackCardClass } from "~/components/shell";
 import { requireUser } from "~/lib/session.server";
 import { studyableStacks } from "~/lib/study.server";
 import type { Route } from "./+types/stacks";
@@ -17,21 +17,29 @@ export default function Stacks({ loaderData }: Route.ComponentProps) {
           Create a stack
         </Link>
       </p>
-      <Panel>
-        {loaderData.stacks.length === 0 ? (
+      {loaderData.stacks.length === 0 ? (
+        <Panel>
           <p>No stacks yet. Create a private or public stack to begin.</p>
-        ) : (
-          <ul className="space-y-2">
-            {loaderData.stacks.map((stack) => (
-              <li key={stack.id}>
-                <Link to={`/stacks/${stack.id}`}>
-                  {stack.title} ({stack.visibility})
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
+        </Panel>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {loaderData.stacks.map((stack) => (
+            <li key={stack.id}>
+              <Link
+                to={`/stacks/${stack.id}`}
+                className={`${stackCardClass} block focus-visible:ring-4 focus-visible:ring-amber-300`}
+              >
+                <span className="block text-lg font-black text-sky-800">
+                  {stack.title}
+                </span>
+                <span className="mt-1 block text-sm font-semibold text-slate-600">
+                  {stack.visibility} stack
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </Shell>
   );
 }

@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Panel, Shell, buttonClass } from "~/components/shell";
+import { Panel, Shell, buttonClass, stackCardClass } from "~/components/shell";
 import { requireUser } from "~/lib/session.server";
 import { applyDailyGrant, latentStats } from "~/lib/study.server";
 import type { Route } from "./+types/dashboard";
@@ -25,12 +25,14 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
             open a public one.
           </p>
         ) : (
-          <ul className="space-y-3">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {loaderData.stats.map((stat) => (
-              <li key={stat.stackId} className="rounded-2xl bg-sky-50 px-4 py-3">
-                <strong>{stat.title}</strong>: {(stat.latent * 100).toFixed(0)}%
-                estimated success across {stat.cardCount}{" "}
-                {stat.cardCount === 1 ? "card" : "cards"}
+              <li key={stat.stackId} className={stackCardClass}>
+                <strong className="block text-sky-800">{stat.title}</strong>
+                <span className="mt-1 block">
+                  {(stat.latent * 100).toFixed(0)}% estimated success across{" "}
+                  {stat.cardCount} {stat.cardCount === 1 ? "card" : "cards"}
+                </span>
               </li>
             ))}
           </ul>
