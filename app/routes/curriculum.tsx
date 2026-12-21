@@ -1,6 +1,5 @@
 import { Panel, Shell } from "~/components/shell";
-import { getDb } from "~/db/client";
-import { curriculum, outcome } from "~/db/schema";
+import { readCurriculumFromDb } from "~/lib/curriculum.server";
 import { requireUser } from "~/lib/session.server";
 import { stageEnabledFor } from "~/lib/stages.server";
 import type { Route } from "./+types/curriculum";
@@ -10,13 +9,11 @@ export async function loader({ request }: Route.LoaderArgs) {
   if (!(await stageEnabledFor(user.id, "curriculum"))) {
     return { user, curricula: [], outcomes: [], stageOff: true };
   }
-  const db = await getDb();
-  const curricula = await db.select().from(curriculum);
-  const outcomes = await db.select().from(outcome);
+  const catalog = await readCurriculumFromDb();
   return {
     user,
-    curricula: curricula.sort((left, right) => left.name.localeCompare(right.name)),
-    outcomes: outcomes.sort((left, right) => left.id.localeCompare(right.id)),
+    curricula: catalog.curricula,
+    outcomes: catalog.outcomes,
     stageOff: false,
   };
 }
@@ -32,28 +29,28 @@ export default function Curriculum({ loaderData }: Route.ComponentProps) {
           </p>
         ) : (
           <p className="mb-4">
-            A card, a set of cards, or a stack may link to a curriculum or to a
-            specific part of one. The prepared examples are classification 3.1 of
-            the Alberta programming curriculum and the specific outcomes of
-            Alberta Mathematics 30-1, 30-2 and 30-3.
+            These curricula and outcomes are read from the database. A card, a
+            set of cards, or a stack may link to any outcome listed here.
           </p>
         )}
-        {loaderData.stageOff
-          ? null
-          : loaderData.curricula.map((item) => (
-              <section key={item.id} className="mb-4">
-                <h2 className="text-xl font-black">{item.name}</h2>
-                <ul>
-                  {loaderData.outcomes
-                    .filter((row) => row.curriculumId === item.id)
-                    .map((row) => (
-                      <li key={row.id}>
-                        {row.code} {row.title}
-                      </li>
-                    ))}
-                </ul>
-              </section>
-            ))}
+        {loaderData.stageOff ? null : loaderData.curricula.length === 0 ? (
+          <p>The database has no curriculum rows yet.</p>
+        ) : (
+          loaderData.curricula.map((item) => (
+            <section key={item.id} className="mb-4">
+              <h2 className="text-xl font-black">{item.name}</h2>
+              <ul>
+                {loaderData.outcomes
+                  .filter((row) => row.curriculumId === item.id)
+                  .map((row) => (
+                    <li key={row.id}>
+                      {row.code} {row.title}
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          ))
+        )}
       </Panel>
     </Shell>
   );

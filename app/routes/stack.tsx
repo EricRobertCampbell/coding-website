@@ -8,12 +8,11 @@ import {
   cardOutcome,
   cardSet,
   cardSetOutcome,
-  curriculum,
-  outcome,
   stack,
   stackOutcome,
 } from "~/db/schema";
 import { canEditStack } from "~/lib/access";
+import { readCurriculumFromDb } from "~/lib/curriculum.server";
 import { createId } from "~/lib/ids";
 import { saveCardFile } from "~/lib/media.server";
 import { stackOutcomeIds } from "~/lib/outcomes";
@@ -37,18 +36,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   }
   const cards = await db.select().from(card).where(eq(card.stackId, current.id));
   const sets = await db.select().from(cardSet).where(eq(cardSet.stackId, current.id));
-  const outcomes = (
-    await db
-      .select({
-        id: outcome.id,
-        curriculumId: outcome.curriculumId,
-        code: outcome.code,
-        title: outcome.title,
-        curriculumName: curriculum.name,
-      })
-      .from(outcome)
-      .innerJoin(curriculum, eq(outcome.curriculumId, curriculum.id))
-  ).sort((left, right) => left.id.localeCompare(right.id));
+  const { outcomes } = await readCurriculumFromDb();
   const stackLinks = await db
     .select()
     .from(stackOutcome)
@@ -178,7 +166,8 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
     <Shell title={loaderData.stack.title} user={loaderData.user}>
       <Panel>
         <p className="mb-4">
-          Visibility: {loaderData.stack.visibility}. Outcomes:{" "}
+          Visibility: {loaderData.stack.visibility}. Outcomes are read from the
+          database:{" "}
           {loaderData.listed.length === 0
             ? "none yet"
             : loaderData.listed
