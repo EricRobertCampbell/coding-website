@@ -11,6 +11,7 @@ import {
   choiceRowClass,
   inputClass,
   knowledgeCardClass,
+  pairedFieldClass,
   stackCardClass,
 } from "~/components/shell";
 import { getDb } from "~/db/client";
@@ -313,25 +314,27 @@ function AddCardForm({
     <Form method="post" encType="multipart/form-data">
       <input type="hidden" name="intent" value="add-card" />
       <h2 className="mb-2 text-xl font-black">Add Card</h2>
-      <div className="grid items-start gap-x-3 sm:grid-cols-2">
+      <div className="grid gap-x-3 sm:grid-cols-2">
         <Field
+          className={pairedFieldClass}
           label="Front text"
           hint="This is the question or prompt the learner will see first."
         >
           <textarea className={inputClass} name="frontText" />
         </Field>
         <Field
+          className={pairedFieldClass}
           label="Back text"
           hint="This is the answer, revealed after the learner has considered the front."
         >
           <textarea className={inputClass} name="backText" />
         </Field>
       </div>
-      <fieldset className="field mb-4 rounded-2xl p-2">
+      <fieldset className="field mb-4 rounded-2xl border border-sky-200 bg-sky-50/70 p-3">
         <legend className="px-1 text-sm font-semibold text-slate-700">
           Add a copy
         </legend>
-        <p className="mb-2 text-sm font-medium text-slate-600">
+        <p className="mb-2 px-2 text-sm font-medium text-slate-600">
           Optional. Add the same extra text to the front or the back of the
           card text. This stays in place after you add a card, so the next card
           can use it too.
@@ -419,8 +422,9 @@ function AddCardForm({
           </fieldset>
         </div>
       </fieldset>
-      <div className="grid items-start gap-x-3 sm:grid-cols-2">
+      <div className="grid gap-x-3 sm:grid-cols-2">
         <Field
+          className={pairedFieldClass}
           label="Front image or sound"
           hint="Optional. JPEG, PNG, GIF, WebP, MP3, WAV, OGG, or MP4 files are welcome."
         >
@@ -432,6 +436,7 @@ function AddCardForm({
           />
         </Field>
         <Field
+          className={pairedFieldClass}
           label="Back image or sound"
           hint="Optional. The same file kinds may accompany the answer."
         >

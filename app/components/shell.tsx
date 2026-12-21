@@ -79,19 +79,23 @@ export function Field({
   label,
   hint,
   children,
+  className = "",
 }: {
   label: string;
   hint?: string;
   children: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <label className="field mb-4 block rounded-2xl p-2 text-sm font-semibold text-slate-700 transition duration-150 hover:bg-amber-50 focus-within:bg-amber-50 focus-within:ring-4 focus-within:ring-amber-300">
+    <label className={`field mb-4 grid grid-rows-[auto_auto_minmax(0,1fr)] rounded-2xl p-2 text-sm font-semibold text-slate-700 transition duration-150 hover:bg-amber-50 focus-within:bg-amber-50 focus-within:ring-4 focus-within:ring-amber-300 ${className}`}>
       <span className="mb-1 block">{label}</span>
-      {hint ? <span className="mb-1 block font-medium text-slate-600">{hint}</span> : null}
+      {hint ? <span className="mb-1 block font-medium text-slate-600">{hint}</span> : <span className="mb-1 block" />}
       {children}
     </label>
   );
 }
+
+export const pairedFieldClass = "sm:row-span-3 sm:mb-4 sm:grid-rows-subgrid";
 
 export const choiceRowClass =
   "flex flex-wrap items-center gap-x-4 gap-y-2";
