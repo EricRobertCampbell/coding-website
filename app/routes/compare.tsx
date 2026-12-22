@@ -106,9 +106,15 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
         ) : (
           <ol className="mb-6">
             {loaderData.rows.map((row) => (
-              <li key={row.userId}>
-                {row.rank}. {row.name} — {(row.score * 100).toFixed(0)}%
-                {row.userId === loaderData.user.id ? " (You!)" : ""}
+              <li key={row.userId} className="mb-3 text-lg">
+                <span className="mr-2 font-bold text-slate-500">{row.rank}.</span>
+                <span className="rounded-full bg-fuchsia-200 px-3 py-1 text-2xl font-black tracking-tight text-fuchsia-900">
+                  {row.name}
+                </span>
+                <span className="ml-2 font-semibold">
+                  {(row.score * 100).toFixed(0)}%
+                  {row.userId === loaderData.user.id ? " (You!)" : ""}
+                </span>
               </li>
             ))}
           </ol>

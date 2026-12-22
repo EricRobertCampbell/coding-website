@@ -20,7 +20,6 @@ The first account becomes admin unless `ADMIN_EMAIL` matches a later signup.
 - Older cards enter only when the scheduler selects them, default cap 400.
 - Cards rank by urgency from the flashcard Beta sample and the current Yes streak.
 - A new day does not reset stored card state.
-- The Tomorrow page lists cards with the chance each one appears the next day.
 
 ## Payments
 

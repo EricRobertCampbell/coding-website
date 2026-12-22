@@ -9,6 +9,7 @@ import {
   profile,
   review,
   stack,
+  stackSetting,
   studyDay,
   studyDayStack,
 } from "~/db/schema";
@@ -20,21 +21,15 @@ import {
   weightedCounts,
   type ReviewResult,
 } from "./scheduler";
-import { reviewedOnDay, studyReadyCount } from "./study-progress";
+import { reviewedOnDay, studyReadyCount, unseenReadyCount } from "./study-progress";
 import {
   DEFAULT_NEW_CARD_GRANT,
+  DEFAULT_OLDER_CARD_CAP,
   daysBetween,
   edmontonDayKey,
   grantForLogin,
   remainingCaps,
 } from "./study-day";
-import {
-  forecastTomorrow,
-  mostLikelyTomorrowFirst,
-  newCardsGrantedOn,
-  seededRng,
-  type ForecastCard,
-} from "./tomorrow";
 
 export async function applyDailyGrant(userId: string, now = new Date()) {
   const db = await getDb();
@@ -135,15 +130,17 @@ export async function nextStudyCard(userId: string, role: Role, now = new Date()
   const eligible = [];
   const stackProgress = [];
   let done = 0;
+  let unseenDone = 0;
   for (const stackId of intended) {
     const stackRow = await getStack(stackId);
     if (!stackRow) continue;
     const allowed = await canUserStudyStack(userId, role, stackRow);
     if (!allowed) continue;
     const stackDay = await ensureStudyDayStack(userId, today, stackId);
+    const stackOptions = await stackStudyOptions(userId, stackId);
     const stackRemaining = remainingCaps({
-      newCap: stackDay.newCap ?? currentProfile?.newCap ?? 20,
-      olderCap: stackDay.olderCap ?? currentProfile?.olderCap ?? 400,
+      newCap: stackOptions.newCap,
+      olderCap: stackOptions.olderCap,
       newStudied: stackDay.newStudied,
       olderStudied: stackDay.olderStudied,
     });
@@ -163,6 +160,7 @@ export async function nextStudyCard(userId: string, role: Role, now = new Date()
       }
       if (reviewedOnDay(results, today)) {
         done += 1;
+        if (results.length === 1) unseenDone += 1;
         continue;
       }
       if (isNew && (remaining.newRemaining <= 0 || stackRemaining.newRemaining <= 0)) {
@@ -201,12 +199,25 @@ export async function nextStudyCard(userId: string, role: Role, now = new Date()
     olderRemaining: remaining.olderRemaining,
     stacks: stackProgress,
   });
+  const unseenReady = unseenReadyCount({
+    unseenDone,
+    newRemaining: remaining.newRemaining,
+    stacks: stackProgress,
+  });
 
   if (eligible.length === 0) {
-    return { kind: "done" as const, today, done, ready };
+    return { kind: "done" as const, today, done, ready, unseenDone, unseenReady };
   }
   const next = pickNextCard(eligible, { now });
-  return { kind: "card" as const, card: next, today, done, ready };
+  return {
+    kind: "card" as const,
+    card: next,
+    today,
+    done,
+    ready,
+    unseenDone,
+    unseenReady,
+  };
 }
 
 export async function recordReview({
@@ -414,6 +425,42 @@ async function ensureStudyDay(userId: string, day: string) {
   return created;
 }
 
+export async function stackStudyOptions(userId: string, stackId: string) {
+  const db = await getDb();
+  const [row] = await db
+    .select()
+    .from(stackSetting)
+    .where(and(eq(stackSetting.userId, userId), eq(stackSetting.stackId, stackId)))
+    .limit(1);
+  return {
+    newCap: row?.newCap ?? DEFAULT_NEW_CARD_GRANT,
+    olderCap: row?.olderCap ?? DEFAULT_OLDER_CARD_CAP,
+  };
+}
+
+export async function saveStackStudyOptions(
+  userId: string,
+  stackId: string,
+  options: { newCap: number; olderCap: number },
+) {
+  const db = await getDb();
+  await db
+    .insert(stackSetting)
+    .values({
+      userId,
+      stackId,
+      newCap: options.newCap,
+      olderCap: options.olderCap,
+    })
+    .onConflictDoUpdate({
+      target: [stackSetting.userId, stackSetting.stackId],
+      set: {
+        newCap: options.newCap,
+        olderCap: options.olderCap,
+      },
+    });
+}
+
 async function ensureStudyDayStack(userId: string, day: string, stackId: string) {
   const db = await getDb();
   const [existing] = await db
@@ -469,107 +516,4 @@ async function canUserStudyStack(
     assignedClassIds: assigned.map((row) => row.classId),
     userClassIds: memberships.map((row) => row.classId),
   });
-}
-
-export async function tomorrowCardForecast(
-  userId: string,
-  role: Role,
-  now = new Date(),
-) {
-  const db = await getDb();
-  await applyDailyGrant(userId, now);
-  const [currentProfile] = await db
-    .select()
-    .from(profile)
-    .where(eq(profile.userId, userId))
-    .limit(1);
-  const stacks = [];
-  for (const item of await studyableStacks(userId)) {
-    if (await canUserStudyStack(userId, role, item)) {
-      stacks.push(item);
-    }
-  }
-  const intended = await intendedStackIds(userId);
-  const intendedSet = new Set(intended);
-  const forecastStacks =
-    intendedSet.size === 0
-      ? stacks
-      : stacks.filter((item) => intendedSet.has(item.id));
-  const forecastStackIds = new Set(forecastStacks.map((item) => item.id));
-  const today = edmontonDayKey(now);
-  const tomorrowDay = nextDayKey(today);
-  const reviews = await db
-    .select()
-    .from(review)
-    .where(eq(review.userId, userId));
-  const grants = await db
-    .select()
-    .from(cardGrant)
-    .where(eq(cardGrant.userId, userId));
-  const reviewsByCard = new Map<string, ReviewResult[]>();
-  for (const row of reviews) {
-    const list = reviewsByCard.get(row.cardId) ?? [];
-    list.push({ result: row.result, date: row.createdAt });
-    reviewsByCard.set(row.cardId, list);
-  }
-  for (const [cardId, results] of reviewsByCard) {
-    results.sort((left, right) => left.date.getTime() - right.date.getTime());
-    reviewsByCard.set(cardId, results);
-  }
-  const grantByCard = new Map(grants.map((row) => [row.cardId, row.grantedDay]));
-  const unseenCardIdsInGrantOrder: string[] = [];
-  const cards: ForecastCard[] = [];
-  for (const item of stacks) {
-    const stackCards = await db.select().from(card).where(eq(card.stackId, item.id));
-    for (const current of stackCards) {
-      const results = reviewsByCard.get(current.id) ?? [];
-      if (results.length === 0) {
-        unseenCardIdsInGrantOrder.push(current.id);
-      }
-      if (!forecastStackIds.has(item.id)) {
-        continue;
-      }
-      cards.push({
-        id: current.id,
-        stackId: item.id,
-        stackTitle: item.title,
-        frontText: current.frontText,
-        results,
-        grantedDay: grantByCard.get(current.id) ?? null,
-      });
-    }
-  }
-  const grantedTomorrowIds = new Set(
-    newCardsGrantedOn({
-      unseenCardIdsInGrantOrder,
-      grantCount: DEFAULT_NEW_CARD_GRANT,
-    }),
-  );
-  const newCap = Math.min(
-    currentProfile?.newCap ?? DEFAULT_NEW_CARD_GRANT,
-    DEFAULT_NEW_CARD_GRANT,
-  );
-  return {
-    today,
-    tomorrowDay,
-    usedIntention: intendedSet.size > 0,
-    stackCount: forecastStacks.length,
-    cards: mostLikelyTomorrowFirst(
-      forecastTomorrow({
-        cards,
-        now,
-        newCap,
-        olderCap: currentProfile?.olderCap ?? 400,
-        grantedTomorrowIds,
-        tomorrowDay,
-        rng: seededRng(`${userId}:${tomorrowDay}`),
-      }),
-    ),
-  };
-}
-
-function nextDayKey(day: string) {
-  const date = new Date(`${day}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + 1);
-  return date.toISOString().slice(0, 10);
 }

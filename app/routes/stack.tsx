@@ -33,7 +33,12 @@ import { createId } from "~/lib/ids";
 import { saveCardFile } from "~/lib/media.server";
 import { stackOutcomeIds } from "~/lib/outcomes";
 import { requireUser } from "~/lib/session.server";
-import { cardsByLikelihood, userCanStudyStack } from "~/lib/study.server";
+import {
+  cardsByLikelihood,
+  saveStackStudyOptions,
+  stackStudyOptions,
+  userCanStudyStack,
+} from "~/lib/study.server";
 import { leastLikelyFirst } from "~/lib/stack-estimate";
 import {
   applyCardCopy,
@@ -118,6 +123,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       userId: user.id,
       role: user.role,
     }),
+    options: await stackStudyOptions(user.id, current.id),
   };
 }
 
@@ -129,17 +135,45 @@ export async function action({ request, params }: Route.ActionArgs) {
     .from(stack)
     .where(eq(stack.id, params.stackId))
     .limit(1);
-  if (
-    !current ||
-    !canEditStack({ ownerId: current.ownerId, userId: user.id, role: user.role })
-  ) {
+  const form = await request.formData();
+  const intent = String(form.get("intent") ?? "");
+  const canEdit = Boolean(
+    current &&
+      canEditStack({ ownerId: current.ownerId, userId: user.id, role: user.role }),
+  );
+  if (intent === "save-options") {
+    if (!current || !(await userCanStudyStack(user.id, user.role, current))) {
+      throw new Response(
+        "That stack is private. Please ask the owner to share it, or open a public stack instead.",
+        { status: 403 },
+      );
+    }
+    if (canEdit) {
+      const title = String(form.get("title") ?? "").trim();
+      if (!title) {
+        return { error: "Please give the deck a title, then save the options again." };
+      }
+      const visibility = String(form.get("visibility") ?? "private");
+      await db
+        .update(stack)
+        .set({
+          title,
+          visibility: visibility === "public" ? "public" : "private",
+        })
+        .where(eq(stack.id, current.id));
+    }
+    await saveStackStudyOptions(user.id, current.id, {
+      newCap: wholeNumber(form.get("newCap"), 20),
+      olderCap: wholeNumber(form.get("olderCap"), 400),
+    });
+    throw redirect(`/stacks/${current.id}`);
+  }
+  if (!current || !canEdit) {
     throw new Response(
       "Only the stack owner or an administrator may edit this stack. Please open a stack you own, or ask an administrator for help.",
       { status: 403 },
     );
   }
-  const form = await request.formData();
-  const intent = String(form.get("intent") ?? "");
   try {
     if (intent === "add-card") {
       const cardId = createId();
@@ -192,6 +226,12 @@ export async function action({ request, params }: Route.ActionArgs) {
   throw redirect(`/stacks/${current.id}`);
 }
 
+function wholeNumber(value: FormDataEntryValue | null, fallback: number) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.max(0, Math.floor(parsed));
+}
+
 async function attachMedia(cardId: string, side: string, value: FormDataEntryValue | null) {
   if (!(value instanceof File) || value.size === 0) return;
   const saved = await saveCardFile(value);
@@ -214,6 +254,67 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
 
   return (
     <Shell title={loaderData.stack.title} user={loaderData.user}>
+      <section className={`${stackCardClass} mb-6`}>
+        <h2 className="mb-3 text-xl font-black">Options</h2>
+        <Form method="post">
+          <input type="hidden" name="intent" value="save-options" />
+          {loaderData.canEdit ? (
+            <>
+              <Field
+                label="Title"
+                hint="The name shown wherever this deck appears."
+              >
+                <input
+                  className={inputClass}
+                  name="title"
+                  required
+                  defaultValue={loaderData.stack.title}
+                />
+              </Field>
+              <Field
+                label="Visibility"
+                hint="Private decks stay with the owner. Public decks are open to other learners."
+              >
+                <select
+                  className={inputClass}
+                  name="visibility"
+                  defaultValue={loaderData.stack.visibility}
+                >
+                  <option value="private">Private</option>
+                  <option value="public">Public</option>
+                </select>
+              </Field>
+            </>
+          ) : null}
+          <Field
+            label="New cards"
+            hint="How many new cards from this deck may appear in one day."
+          >
+            <input
+              className={inputClass}
+              type="number"
+              min={0}
+              name="newCap"
+              defaultValue={loaderData.options.newCap}
+            />
+          </Field>
+          <Field
+            label="Older cards"
+            hint="How many cards you have already seen from this deck may return in one day."
+          >
+            <input
+              className={inputClass}
+              type="number"
+              min={0}
+              name="olderCap"
+              defaultValue={loaderData.options.olderCap}
+            />
+          </Field>
+          <button className={buttonClass} type="submit">
+            Save options
+          </button>
+        </Form>
+      </section>
       <section className={`${stackCardClass} mb-6`}>
         <p className="mb-4">
           {loaderData.cards.length === 0 ? (
@@ -245,7 +346,14 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
             {actionData.error}
           </p>
         ) : null}
-        <h2 className="mb-2 text-xl font-black">Cards in this stack</h2>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-black">Cards in this stack</h2>
+          {loaderData.canEdit ? (
+            <a className={buttonClass} href="#add-card">
+              Add another card
+            </a>
+          ) : null}
+        </div>
         <ul className="mb-4 grid items-stretch gap-1 sm:grid-cols-2 lg:grid-cols-3">
           {loaderData.cards.length === 0 ? (
             <li>No cards have been added yet.</li>
@@ -313,7 +421,9 @@ function AddCardForm({
   return (
     <Form method="post" encType="multipart/form-data">
       <input type="hidden" name="intent" value="add-card" />
-      <h2 className="mb-2 text-xl font-black">Add Card</h2>
+        <h2 className="mb-2 text-xl font-black" id="add-card">
+          Add another card
+        </h2>
       <div className="grid gap-x-3 sm:grid-cols-2">
         <Field
           className={pairedFieldClass}
@@ -449,7 +559,7 @@ function AddCardForm({
         </Field>
       </div>
       <button className={buttonClass} type="submit">
-        Add Card
+        Add another card
       </button>
     </Form>
   );

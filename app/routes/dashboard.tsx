@@ -108,9 +108,6 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           <Link className={buttonClass} to="/study">
             Choose what to study
           </Link>
-          <Link className={buttonClass} to="/tomorrow">
-            See tomorrow’s cards
-          </Link>
         </p>
       </Panel>
     </Shell>

@@ -37,6 +37,23 @@ export function studyReadyCount({
   return done + stillNew + stillOlder;
 }
 
+export function unseenReadyCount({
+  unseenDone,
+  newRemaining,
+  stacks,
+}: {
+  unseenDone: number;
+  newRemaining: number;
+  stacks: Array<{ newRemaining: number; unreviewedNew: number }>;
+}) {
+  let stackNew = 0;
+  for (const stack of stacks) {
+    stackNew += Math.min(Math.max(0, stack.newRemaining), stack.unreviewedNew);
+  }
+  return unseenDone + Math.min(Math.max(0, newRemaining), stackNew);
+}
+
 export function formatStudyProgress(done: number, ready: number) {
+  if (ready < 2) return null;
   return `${done} / ${ready}`;
 }

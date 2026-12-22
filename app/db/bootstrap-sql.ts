@@ -100,6 +100,13 @@ CREATE TABLE IF NOT EXISTS study_day (
   older_studied integer NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, day)
 );
+CREATE TABLE IF NOT EXISTS stack_setting (
+  user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  stack_id text NOT NULL REFERENCES stack(id) ON DELETE CASCADE,
+  new_cap integer NOT NULL DEFAULT 20,
+  older_cap integer NOT NULL DEFAULT 400,
+  PRIMARY KEY (user_id, stack_id)
+);
 CREATE TABLE IF NOT EXISTS study_day_stack (
   user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
   day text NOT NULL,

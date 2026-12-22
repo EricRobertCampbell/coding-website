@@ -3,6 +3,7 @@ import {
   formatStudyProgress,
   reviewedOnDay,
   studyReadyCount,
+  unseenReadyCount,
 } from "./study-progress";
 
 describe("reviewedOnDay", () => {
@@ -81,8 +82,25 @@ describe("studyReadyCount", () => {
   });
 });
 
+describe("unseenReadyCount", () => {
+  it("counts only unseen cards, leaving reviewed older cards out", () => {
+    expect(
+      unseenReadyCount({
+        unseenDone: 1,
+        newRemaining: 19,
+        stacks: [{ newRemaining: 19, unreviewedNew: 4 }],
+      }),
+    ).toBe(5);
+  });
+});
+
 describe("formatStudyProgress", () => {
   it("shows done over ready", () => {
     expect(formatStudyProgress(3, 17)).toBe("3 / 17");
+  });
+
+  it("hides the count when the only card would read 1 / 1", () => {
+    expect(formatStudyProgress(1, 1)).toBeNull();
+    expect(formatStudyProgress(0, 1)).toBeNull();
   });
 });

@@ -36,7 +36,7 @@ export default function Review({ loaderData }: Route.ComponentProps) {
   const { next, media } = loaderData;
   const progress =
     next.kind === "card" || next.kind === "done"
-      ? formatStudyProgress(next.done, next.ready)
+      ? formatStudyProgress(next.unseenDone, next.unseenReady)
       : null;
   return (
     <Shell

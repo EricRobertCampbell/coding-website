@@ -25,10 +25,6 @@ export default function Stacks({ loaderData }: Route.ComponentProps) {
   return (
     <Shell title="Your stacks of knowledge cards" user={loaderData.user}>
       <p className="mb-4">
-        A stack is a course of cards. You may keep it private, or make it public
-        so other signed-in learners may study it too.
-      </p>
-      <p className="mb-4">
         <Link className={buttonClass} to="/stacks/new">
           Create a stack
         </Link>

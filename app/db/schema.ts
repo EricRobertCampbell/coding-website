@@ -153,6 +153,21 @@ export const studyDay = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.day] })],
 );
 
+export const stackSetting = pgTable(
+  "stack_setting",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    stackId: text("stack_id")
+      .notNull()
+      .references(() => stack.id, { onDelete: "cascade" }),
+    newCap: integer("new_cap").notNull().default(20),
+    olderCap: integer("older_cap").notNull().default(400),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.stackId] })],
+);
+
 export const studyDayStack = pgTable(
   "study_day_stack",
   {
@@ -382,6 +397,7 @@ export const schema = {
   review,
   cardGrant,
   studyDay,
+  stackSetting,
   studyDayStack,
   intention,
   classroom,
