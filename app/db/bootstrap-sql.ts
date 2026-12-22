@@ -59,6 +59,11 @@ CREATE TABLE IF NOT EXISTS stack (
   visibility text NOT NULL DEFAULT 'private',
   created_at timestamp NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS stack_clip (
+  user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  stack_id text NOT NULL REFERENCES stack(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_id, stack_id)
+);
 CREATE TABLE IF NOT EXISTS card_set (
   id text PRIMARY KEY,
   stack_id text NOT NULL REFERENCES stack(id) ON DELETE CASCADE,
@@ -70,8 +75,21 @@ CREATE TABLE IF NOT EXISTS card (
   card_set_id text REFERENCES card_set(id) ON DELETE SET NULL,
   front_text text NOT NULL DEFAULT '',
   back_text text NOT NULL DEFAULT '',
+  position integer NOT NULL DEFAULT 0,
   created_at timestamp NOT NULL DEFAULT now()
 );
+ALTER TABLE card ADD COLUMN IF NOT EXISTS position integer NOT NULL DEFAULT 0;
+UPDATE card
+SET position = ordered.n
+FROM (
+  SELECT id, row_number() OVER (PARTITION BY stack_id ORDER BY created_at, id) AS n
+  FROM card
+) AS ordered
+WHERE card.id = ordered.id
+  AND NOT EXISTS (
+    SELECT 1 FROM card AS other
+    WHERE other.stack_id = card.stack_id AND other.position <> 0
+  );
 CREATE TABLE IF NOT EXISTS card_media (
   id text PRIMARY KEY,
   card_id text NOT NULL REFERENCES card(id) ON DELETE CASCADE,
@@ -213,20 +231,8 @@ CREATE TABLE IF NOT EXISTS payment_coverage (
   user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
   PRIMARY KEY (payment_id, user_id)
 );
-INSERT INTO curriculum (id, name)
-VALUES ('alberta-programming', 'Alberta programming curriculum')
-ON CONFLICT (id) DO NOTHING;
-INSERT INTO outcome (id, curriculum_id, code, title)
-VALUES ('classification-3-1', 'alberta-programming', '3.1', 'Classification 3.1')
-ON CONFLICT (id) DO NOTHING;
-DELETE FROM outcome WHERE id IN ('math-30-1-01', 'math-30-1-02', 'math-30-1-03', 'math-30-1-04', 'math-30-1-05', 'math-30-1-06', 'math-30-1-07', 'math-30-1-08', 'math-30-1-09', 'math-30-1-10', 'math-30-1-11', 'math-30-1-12', 'math-30-1-13', 'math-30-1-14', 'math-30-1-15', 'math-30-1-16', 'math-30-1-17', 'math-30-1-18', 'math-30-1-19', 'math-30-1-20', 'math-30-1-21', 'math-30-1-22', 'math-30-1-23', 'math-30-1-24', 'math-30-2-01', 'math-30-2-02', 'math-30-2-03', 'math-30-2-04', 'math-30-2-05', 'math-30-2-06', 'math-30-2-07', 'math-30-2-08', 'math-30-2-09', 'math-30-2-10', 'math-30-2-11', 'math-30-2-12', 'math-30-2-13', 'math-30-2-14', 'math-30-2-15', 'math-30-2-16', 'math-30-2-17', 'math-30-3-01', 'math-30-3-02', 'math-30-3-03', 'math-30-3-04', 'math-30-3-05', 'math-30-3-06', 'math-30-3-07', 'math-30-3-08', 'math-30-3-09', 'math-30-3-10', 'math-30-3-11');
-DELETE FROM curriculum WHERE id IN ('alberta-math-30-2', 'alberta-math-30-3');
-INSERT INTO curriculum (id, name)
-VALUES ('alberta-math-30-1', 'Alberta Mathematics 30-1')
-ON CONFLICT (id) DO NOTHING;
 INSERT INTO stage (key, label, enabled) VALUES
   ('comparison', 'Comparison', true),
-  ('curriculum', 'Curriculum links', true),
   ('payments', 'Payments', true)
 ON CONFLICT (key) DO NOTHING;
 `;

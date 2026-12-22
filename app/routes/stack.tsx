@@ -1,52 +1,28 @@
-import { useState } from "react";
-import { Form, Link, redirect } from "react-router";
-import { and, eq } from "drizzle-orm";
+import { Form, redirect } from "react-router";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { unlink } from "node:fs/promises";
+import { CardMarkup } from "~/components/card-markup";
+import { MarkdownSideField } from "~/components/markdown-side-field";
 import {
   Field,
   Shell,
   buttonClass,
-  checkboxClass,
-  choiceClass,
-  choiceRowClass,
   inputClass,
   knowledgeCardClass,
   pairedFieldClass,
   stackCardClass,
 } from "~/components/shell";
 import { getDb } from "~/db/client";
-import {
-  card,
-  cardCurriculum,
-  cardMedia,
-  cardOutcome,
-  cardSet,
-  cardSetCurriculum,
-  cardSetOutcome,
-  stack,
-  stackCurriculum,
-  stackOutcome,
-} from "~/db/schema";
+import { card, cardMedia, stack } from "~/db/schema";
 import { canEditStack } from "~/lib/access";
-import { readCurriculumFromDb } from "~/lib/curriculum.server";
 import { createId } from "~/lib/ids";
-import { saveCardFile } from "~/lib/media.server";
-import { stackOutcomeIds } from "~/lib/outcomes";
+import { embedImagesInMarkdown } from "~/lib/card-markup";
 import { requireUser } from "~/lib/session.server";
 import {
-  cardsByLikelihood,
   saveStackStudyOptions,
   stackStudyOptions,
   userCanStudyStack,
 } from "~/lib/study.server";
-import { leastLikelyFirst } from "~/lib/stack-estimate";
-import {
-  applyCardCopy,
-  parseCopyPlace,
-  parseCopySide,
-  type CopyPlace,
-  type CopySide,
-} from "~/lib/text-copy";
 import type { Route } from "./+types/stack";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -63,61 +39,28 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       { status: 403 },
     );
   }
-  const cards = leastLikelyFirst(await cardsByLikelihood(user.id, current.id));
-  const sets = await db.select().from(cardSet).where(eq(cardSet.stackId, current.id));
-  const { curricula, outcomes } = await readCurriculumFromDb();
-  const stackLinks = await db
+  const cards = await db
     .select()
-    .from(stackOutcome)
-    .where(eq(stackOutcome.stackId, current.id));
-  const stackCurriculumLinks = await db
-    .select()
-    .from(stackCurriculum)
-    .where(eq(stackCurriculum.stackId, current.id));
-  const setLinks = [];
-  const setCurriculumLinks = [];
-  for (const set of sets) {
-    const links = await db
-      .select()
-      .from(cardSetOutcome)
-      .where(eq(cardSetOutcome.cardSetId, set.id));
-    setLinks.push(...links.map((link) => link.outcomeId));
-    const curriculumLinks = await db
-      .select()
-      .from(cardSetCurriculum)
-      .where(eq(cardSetCurriculum.cardSetId, set.id));
-    setCurriculumLinks.push(...curriculumLinks.map((link) => link.curriculumId));
-  }
-  const cardLinks = [];
-  const cardCurriculumLinks = [];
-  for (const item of cards) {
-    const links = await db
-      .select()
-      .from(cardOutcome)
-      .where(eq(cardOutcome.cardId, item.id));
-    cardLinks.push(...links.map((link) => link.outcomeId));
-    const curriculumLinks = await db
-      .select()
-      .from(cardCurriculum)
-      .where(eq(cardCurriculum.cardId, item.id));
-    cardCurriculumLinks.push(...curriculumLinks.map((link) => link.curriculumId));
-  }
-  const listed = stackOutcomeIds({
-    stackOutcomeIds: stackLinks.map((link) => link.outcomeId),
-    cardSetOutcomeIds: setLinks,
-    cardOutcomeIds: cardLinks,
-  });
-  const listedCurriculumIds = stackOutcomeIds({
-    stackOutcomeIds: stackCurriculumLinks.map((link) => link.curriculumId),
-    cardSetOutcomeIds: setCurriculumLinks,
-    cardOutcomeIds: cardCurriculumLinks,
-  });
+    .from(card)
+    .where(eq(card.stackId, current.id))
+    .orderBy(asc(card.position), asc(card.createdAt));
+  const media =
+    cards.length === 0
+      ? []
+      : await db
+          .select()
+          .from(cardMedia)
+          .where(
+            inArray(
+              cardMedia.cardId,
+              cards.map((item) => item.id),
+            ),
+          );
   return {
     user,
     stack: current,
     cards,
-    listed: outcomes.filter((item) => listed.includes(item.id)),
-    listedCurricula: curricula.filter((item) => listedCurriculumIds.includes(item.id)),
+    media,
     canEdit: canEditStack({
       ownerId: current.ownerId,
       userId: user.id,
@@ -168,7 +111,13 @@ export async function action({ request, params }: Route.ActionArgs) {
     });
     throw redirect(`/stacks/${current.id}`);
   }
-  if (!current || !canEdit) {
+  if (!current || !(await userCanStudyStack(user.id, user.role, current))) {
+    throw new Response(
+      "That stack is private. Please ask the owner to share it, or open a public stack instead.",
+      { status: 403 },
+    );
+  }
+  if (intent !== "add-card" && !canEdit) {
     throw new Response(
       "Only the stack owner or an administrator may edit this stack. Please open a stack you own, or ask an administrator for help.",
       { status: 403 },
@@ -176,22 +125,46 @@ export async function action({ request, params }: Route.ActionArgs) {
   }
   try {
     if (intent === "add-card") {
+      const frontText = String(form.get("frontText") ?? "");
+      const backText = String(form.get("backText") ?? "");
+      const frontFiles = imageFiles(form.getAll("frontFile"));
+      const backFiles = imageFiles(form.getAll("backFile"));
+      if (
+        !frontText.trim() &&
+        !backText.trim() &&
+        frontFiles.length === 0 &&
+        backFiles.length === 0
+      ) {
+        return {
+          error:
+            "Please enter the front or the back, or add an image, then add the card again.",
+        };
+      }
+      const existing = await db
+        .select({ position: card.position })
+        .from(card)
+        .where(eq(card.stackId, current.id));
+      const positions = existing.map((row) => row.position);
+      const position =
+        positions.length === 0 ? 0 : Math.max(...positions) + 1;
       const cardId = createId();
-      const copied = applyCardCopy({
-        frontText: String(form.get("frontText") ?? ""),
-        backText: String(form.get("backText") ?? ""),
-        copyText: String(form.get("copyText") ?? ""),
-        copyPlace: parseCopyPlace(String(form.get("copyPlace") ?? "front")),
-        copySide: parseCopySide(String(form.get("copySide") ?? "front")),
-      });
+      const storedFront = embedImagesInMarkdown(
+        frontText,
+        "front",
+        await Promise.all(frontFiles.map((file) => imageDataUrl(file))),
+      );
+      const storedBack = embedImagesInMarkdown(
+        backText,
+        "back",
+        await Promise.all(backFiles.map((file) => imageDataUrl(file))),
+      );
       await db.insert(card).values({
         id: cardId,
         stackId: current.id,
-        frontText: copied.frontText,
-        backText: copied.backText,
+        frontText: storedFront,
+        backText: storedBack,
+        position,
       });
-      await attachMedia(cardId, "front", form.get("frontFile"));
-      await attachMedia(cardId, "back", form.get("backFile"));
     }
     if (intent === "remove-card") {
       const cardId = String(form.get("cardId") ?? "");
@@ -220,7 +193,7 @@ export async function action({ request, params }: Route.ActionArgs) {
       error:
         error instanceof Error
           ? error.message
-          : "The card could not be saved. Please check the files and try again.",
+          : "The card could not be saved. Please try again.",
     };
   }
   throw redirect(`/stacks/${current.id}`);
@@ -232,28 +205,117 @@ function wholeNumber(value: FormDataEntryValue | null, fallback: number) {
   return Math.max(0, Math.floor(parsed));
 }
 
-async function attachMedia(cardId: string, side: string, value: FormDataEntryValue | null) {
-  if (!(value instanceof File) || value.size === 0) return;
-  const saved = await saveCardFile(value);
-  if (!saved) return;
-  const db = await getDb();
-  await db.insert(cardMedia).values({
-    id: saved.id,
-    cardId,
-    side,
-    kind: saved.kind,
-    mime: saved.mime,
-    path: saved.path,
-  });
+function imageFiles(values: FormDataEntryValue[]) {
+  return values.filter(
+    (value): value is File => value instanceof File && value.size > 0,
+  );
+}
+
+async function imageDataUrl(file: File) {
+  if (!/^image\/(?:jpeg|png|gif|webp)$/.test(file.type)) {
+    throw new Error(
+      "Please use a JPEG, PNG, GIF, or WebP image, then add the card again.",
+    );
+  }
+  if (file.size > 2_000_000) {
+    throw new Error(
+      "Please use an image smaller than 2 MB, then add the card again.",
+    );
+  }
+  const bytes = Buffer.from(await file.arrayBuffer());
+  return `data:${file.type};base64,${bytes.toString("base64")}`;
 }
 
 export default function StackPage({ loaderData, actionData }: Route.ComponentProps) {
-  const [copyText, setCopyText] = useState("");
-  const [copyPlace, setCopyPlace] = useState<CopyPlace>("front");
-  const [copySide, setCopySide] = useState<CopySide>("front");
-
   return (
     <Shell title={loaderData.stack.title} user={loaderData.user}>
+      <section className={`${stackCardClass} mb-6`}>
+        {actionData?.error ? (
+          <p className="mb-4 font-semibold text-rose-700" role="alert">
+            {actionData.error}
+          </p>
+        ) : null}
+        <h2 className="mb-3 text-xl font-black">Cards in this stack</h2>
+        {loaderData.cards.length === 0 ? (
+          <p className="mb-4">No cards have been added yet.</p>
+        ) : (
+          <ol className="mb-4 grid gap-2">
+            {loaderData.cards.map((item) => (
+              <li
+                key={item.id}
+                className={`${knowledgeCardClass} grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2`}
+              >
+                <div className="min-w-0">
+                  <CardMarkup
+                    className="break-words font-semibold"
+                    text={item.frontText}
+                    empty="(no front text yet)"
+                  />
+                  <CardMedia
+                    media={loaderData.media.filter(
+                      (row) =>
+                        row.cardId === item.id &&
+                        row.side === "front" &&
+                        !item.frontText.includes(`/media/${row.id}`),
+                    )}
+                    title="Front"
+                  />
+                  <CardMarkup
+                    className="break-words text-slate-600"
+                    text={item.backText}
+                    empty="(no back text yet)"
+                  />
+                  <CardMedia
+                    media={loaderData.media.filter(
+                      (row) =>
+                        row.cardId === item.id &&
+                        row.side === "back" &&
+                        !item.backText.includes(`/media/${row.id}`),
+                    )}
+                    title="Back"
+                  />
+                </div>
+                {loaderData.canEdit ? (
+                  <Form method="post" className="justify-self-end">
+                    <input type="hidden" name="intent" value="remove-card" />
+                    <input type="hidden" name="cardId" value={item.id} />
+                    <button
+                      className="text-xs font-bold text-rose-700 underline decoration-rose-300 underline-offset-2 hover:text-rose-800 focus-visible:ring-4 focus-visible:ring-amber-300"
+                      type="submit"
+                    >
+                      Remove from stack
+                    </button>
+                  </Form>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        )}
+        <Form method="post" encType="multipart/form-data">
+          <input type="hidden" name="intent" value="add-card" />
+          <h2 className="mb-2 text-xl font-black" id="add-card">
+            Add a card
+          </h2>
+          <p className="mb-3 text-sm">
+            Write the front and back, then add the card to the end of this stack.
+          </p>
+          <div className="grid gap-x-3 sm:grid-cols-2">
+            <MarkdownSideField
+              side="front"
+              label="Front"
+              hint="The prompt shown first."
+            />
+            <MarkdownSideField
+              side="back"
+              label="Back"
+              hint="The answer shown after the front."
+            />
+          </div>
+          <button className={buttonClass} type="submit">
+            Add
+          </button>
+        </Form>
+      </section>
       <section className={`${stackCardClass} mb-6`}>
         <h2 className="mb-3 text-xl font-black">Options</h2>
         <Form method="post">
@@ -315,252 +377,39 @@ export default function StackPage({ loaderData, actionData }: Route.ComponentPro
           </button>
         </Form>
       </section>
-      <section className={`${stackCardClass} mb-6`}>
-        <p className="mb-4">
-          {loaderData.cards.length === 0 ? (
-            "Add a card below, then return here to study this stack."
-          ) : (
-            <Link className={buttonClass} to={`/study/${loaderData.stack.id}`}>
-              Study this stack
-            </Link>
-          )}
-        </p>
-        <p className="mb-4">
-          This stack is {loaderData.stack.visibility}. The curricula listed here
-          are:{" "}
-          {loaderData.listedCurricula.length === 0
-            ? "none yet"
-            : `${loaderData.listedCurricula.map((item) => item.name).join(", ")}.`}{" "}
-          The outcomes listed here are:{" "}
-          {loaderData.listed.length === 0
-            ? "none yet"
-            : `${loaderData.listed
-                .map(
-                  (item) =>
-                    `${item.curriculumName}, ${item.code} ${item.title}`,
-                )
-                .join(", ")}.`}
-        </p>
-        {actionData?.error ? (
-          <p className="mb-4 font-semibold text-rose-700" role="alert">
-            {actionData.error}
-          </p>
-        ) : null}
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-black">Cards in this stack</h2>
-          {loaderData.canEdit ? (
-            <a className={buttonClass} href="#add-card">
-              Add another card
-            </a>
-          ) : null}
-        </div>
-        <ul className="mb-4 grid items-stretch gap-1 sm:grid-cols-2 lg:grid-cols-3">
-          {loaderData.cards.length === 0 ? (
-            <li>No cards have been added yet.</li>
-          ) : (
-            loaderData.cards.map((item) => (
-              <li
-                key={item.id}
-                className={`${knowledgeCardClass} grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2`}
-              >
-                <div className="min-w-0">
-                  <p className="break-words font-semibold">
-                    {item.frontText || "(no front text yet)"}
-                  </p>
-                  <p className="break-words text-slate-600">
-                    {item.backText || "(no back text yet)"}
-                  </p>
-                </div>
-                {loaderData.canEdit ? (
-                  <Form method="post" className="justify-self-end">
-                    <input type="hidden" name="intent" value="remove-card" />
-                    <input type="hidden" name="cardId" value={item.id} />
-                    <button
-                      className="text-xs font-bold text-rose-700 underline decoration-rose-300 underline-offset-2 hover:text-rose-800 focus-visible:ring-4 focus-visible:ring-amber-300"
-                      type="submit"
-                    >
-                      Remove from stack
-                    </button>
-                  </Form>
-                ) : null}
-              </li>
-            ))
-          )}
-        </ul>
-        {loaderData.canEdit ? (
-          <AddCardForm
-            key={loaderData.cards.map((item) => item.id).join("|") || "empty"}
-            copyText={copyText}
-            copyPlace={copyPlace}
-            copySide={copySide}
-            onCopyTextChange={setCopyText}
-            onCopyPlaceChange={setCopyPlace}
-            onCopySideChange={setCopySide}
-          />
-        ) : null}
-      </section>
     </Shell>
   );
 }
 
-function AddCardForm({
-  copyText,
-  copyPlace,
-  copySide,
-  onCopyTextChange,
-  onCopyPlaceChange,
-  onCopySideChange,
+function CardMedia({
+  media,
+  title,
 }: {
-  copyText: string;
-  copyPlace: CopyPlace;
-  copySide: CopySide;
-  onCopyTextChange: (value: string) => void;
-  onCopyPlaceChange: (value: CopyPlace) => void;
-  onCopySideChange: (value: CopySide) => void;
+  media: Array<{ id: string; kind: string }>;
+  title: string;
 }) {
+  if (media.length === 0) return null;
   return (
-    <Form method="post" encType="multipart/form-data">
-      <input type="hidden" name="intent" value="add-card" />
-        <h2 className="mb-2 text-xl font-black" id="add-card">
-          Add another card
-        </h2>
-      <div className="grid gap-x-3 sm:grid-cols-2">
-        <Field
-          className={pairedFieldClass}
-          label="Front text"
-          hint="This is the question or prompt the learner will see first."
-        >
-          <textarea className={inputClass} name="frontText" />
-        </Field>
-        <Field
-          className={pairedFieldClass}
-          label="Back text"
-          hint="This is the answer, revealed after the learner has considered the front."
-        >
-          <textarea className={inputClass} name="backText" />
-        </Field>
-      </div>
-      <fieldset className="field mb-4 rounded-2xl border border-sky-200 bg-sky-50/70 p-3">
-        <legend className="px-1 text-sm font-semibold text-slate-700">
-          Add a copy
-        </legend>
-        <p className="mb-2 px-2 text-sm font-medium text-slate-600">
-          Optional. Add the same extra text to the front or the back of the
-          card text. This stays in place after you add a card, so the next card
-          can use it too.
-        </p>
-        <Field
-          label="Copy text"
-          hint="Include any spaces or punctuation you want beside the card text."
-        >
-          <input
-            className={inputClass}
-            name="copyText"
-            value={copyText}
-            onChange={(event) => onCopyTextChange(event.target.value)}
+    <div>
+      {media.map((item) =>
+        item.kind === "image" ? (
+          <img
+            key={item.id}
+            className="mt-2 max-h-32 rounded-xl"
+            src={`/media/${item.id}`}
+            alt={`${title} image`}
           />
-        </Field>
-        <div className="grid items-start gap-x-3 sm:grid-cols-2">
-          <fieldset className="mb-2 px-2">
-            <legend className="mb-2 text-sm font-semibold text-slate-700">
-              Place the copy
-            </legend>
-            <div className={choiceRowClass}>
-              <label className={choiceClass}>
-                <input
-                  className={checkboxClass}
-                  type="radio"
-                  name="copyPlace"
-                  value="front"
-                  checked={copyPlace === "front"}
-                  onChange={() => onCopyPlaceChange("front")}
-                />
-                Front of the text
-              </label>
-              <label className={choiceClass}>
-                <input
-                  className={checkboxClass}
-                  type="radio"
-                  name="copyPlace"
-                  value="back"
-                  checked={copyPlace === "back"}
-                  onChange={() => onCopyPlaceChange("back")}
-                />
-                Back of the text
-              </label>
-            </div>
-          </fieldset>
-          <fieldset className="mb-2 px-2">
-            <legend className="mb-2 text-sm font-semibold text-slate-700">
-              Add the copy to
-            </legend>
-            <div className={choiceRowClass}>
-              <label className={choiceClass}>
-                <input
-                  className={checkboxClass}
-                  type="radio"
-                  name="copySide"
-                  value="front"
-                  checked={copySide === "front"}
-                  onChange={() => onCopySideChange("front")}
-                />
-                Front text
-              </label>
-              <label className={choiceClass}>
-                <input
-                  className={checkboxClass}
-                  type="radio"
-                  name="copySide"
-                  value="back"
-                  checked={copySide === "back"}
-                  onChange={() => onCopySideChange("back")}
-                />
-                Back text
-              </label>
-              <label className={choiceClass}>
-                <input
-                  className={checkboxClass}
-                  type="radio"
-                  name="copySide"
-                  value="both"
-                  checked={copySide === "both"}
-                  onChange={() => onCopySideChange("both")}
-                />
-                Both sides
-              </label>
-            </div>
-          </fieldset>
-        </div>
-      </fieldset>
-      <div className="grid gap-x-3 sm:grid-cols-2">
-        <Field
-          className={pairedFieldClass}
-          label="Front image or sound"
-          hint="Optional. JPEG, PNG, GIF, WebP, MP3, WAV, OGG, or MP4 files are welcome."
-        >
-          <input
-            className={inputClass}
-            type="file"
-            name="frontFile"
-            accept="image/*,audio/*"
-          />
-        </Field>
-        <Field
-          className={pairedFieldClass}
-          label="Back image or sound"
-          hint="Optional. The same file kinds may accompany the answer."
-        >
-          <input
-            className={inputClass}
-            type="file"
-            name="backFile"
-            accept="image/*,audio/*"
-          />
-        </Field>
-      </div>
-      <button className={buttonClass} type="submit">
-        Add another card
-      </button>
-    </Form>
+        ) : (
+          <audio
+            key={item.id}
+            className="mt-2 w-full"
+            controls
+            src={`/media/${item.id}`}
+          >
+            Your browser cannot play this sound.
+          </audio>
+        ),
+      )}
+    </div>
   );
 }

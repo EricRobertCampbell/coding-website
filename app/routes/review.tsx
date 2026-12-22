@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Form, Link, redirect } from "react-router";
 import { eq } from "drizzle-orm";
+import { CardMarkup } from "~/components/card-markup";
 import { Panel, Shell, buttonClass, studyCardClass } from "~/components/shell";
 import { getDb } from "~/db/client";
 import { cardMedia } from "~/db/schema";
@@ -152,8 +153,8 @@ function CardSide({
   return (
     <div>
       <h2 className="text-xl font-black">{title}</h2>
-      <p className="mt-2 text-lg">{text}</p>
-      {media.map((item) =>
+      <CardMarkup className="mt-2 text-lg" text={text} />
+      {media.filter((item) => !text.includes(`/media/${item.id}`)).map((item) =>
         item.kind === "image" ? (
           <img
             key={item.id}

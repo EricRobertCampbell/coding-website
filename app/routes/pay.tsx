@@ -117,12 +117,7 @@ export default function Pay({ loaderData, actionData }: Route.ComponentProps) {
             return to this page. Study itself does not require a payment.
           </p>
         ) : !loaderData.configured ? (
-          <p>
-            Payment is unavailable until a CAD price and Helcim credentials are
-            set. You may keep studying without paying. A learner, a parent, a
-            teacher, or a school may later pay for one person or for a whole
-            group.
-          </p>
+          <p>Not done yet.</p>
         ) : (
           <>
             <p className="mb-4">

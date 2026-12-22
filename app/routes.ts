@@ -16,7 +16,6 @@ export default [
   route("classes", "routes/classes.tsx"),
   route("classes/:classId", "routes/class.tsx"),
   route("compare", "routes/compare.tsx"),
-  route("curriculum", "routes/curriculum.tsx"),
   route("stages", "routes/stages.tsx"),
   route("pay", "routes/pay.tsx"),
   route("admin", "routes/admin.tsx"),

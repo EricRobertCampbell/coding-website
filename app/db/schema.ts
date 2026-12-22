@@ -82,6 +82,19 @@ export const stack = pgTable("stack", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const stackClip = pgTable(
+  "stack_clip",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    stackId: text("stack_id")
+      .notNull()
+      .references(() => stack.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.stackId] })],
+);
+
 export const cardSet = pgTable("card_set", {
   id: text("id").primaryKey(),
   stackId: text("stack_id")
@@ -100,6 +113,7 @@ export const card = pgTable("card", {
   }),
   frontText: text("front_text").notNull().default(""),
   backText: text("back_text").notNull().default(""),
+  position: integer("position").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -391,6 +405,7 @@ export const schema = {
   verification,
   profile,
   stack,
+  stackClip,
   cardSet,
   card,
   cardMedia,

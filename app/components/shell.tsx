@@ -2,10 +2,12 @@ import { Form, Link } from "react-router";
 
 export function Shell({
   title,
+  titleClassName = "mb-6 text-3xl font-black text-sky-800",
   user,
   children,
 }: {
   title: string;
+  titleClassName?: string;
   user?: { name: string; role: string } | null;
   children: React.ReactNode;
 }) {
@@ -24,7 +26,6 @@ export function Shell({
                 <Link to="/stacks">Stacks</Link>
                 <Link to="/classes">Classes</Link>
                 <Link to="/compare">Progress</Link>
-                <Link to="/curriculum">Curriculum</Link>
                 <Link to="/stages">Stages</Link>
                 <Link to="/pay">Pay</Link>
                 {user.role === "admin" ? <Link to="/admin">Administration</Link> : null}
@@ -44,7 +45,7 @@ export function Shell({
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-8">
-        <h1 className="mb-6 text-3xl font-black text-sky-800">{title}</h1>
+        <h1 className={titleClassName}>{title}</h1>
         {children}
       </main>
     </div>

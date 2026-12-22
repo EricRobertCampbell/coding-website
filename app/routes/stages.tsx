@@ -41,8 +41,8 @@ export default function Stages({ loaderData }: Route.ComponentProps) {
     <Shell title="Choose which stages you wish to use" user={loaderData.user}>
       <Panel>
         <p className="mb-4">
-          Stages are optional rooms beside the study loop: comparison,
-          curriculum links, and payments. You may turn a stage on or off for
+          Stages are optional rooms beside the study loop: comparison and
+          payments. You may turn a stage on or off for
           your own account. A public learner may change nothing else here. If an
           administrator has closed a stage for the whole site, that choice stays
           closed until the administrator opens it again.

@@ -35,14 +35,14 @@ export default function NewStack({ loaderData, actionData }: Route.ComponentProp
       <Panel>
         <p className="mb-4">
           Give the stack a clear title, then choose whether it is private or
-          public. A private stack remains yours. A public stack may be found and
-          studied by other signed-in learners. You may add cards with text,
+          public. A private stack remains yours. A public stack may be studied
+          by other signed-in learners who open it. You may add cards with text,
           images, or sound after the stack is saved.
         </p>
         <Form method="post">
           <Field
             label="Title"
-            hint="A title such as Alberta classification helps you recognize the stack later."
+            hint="Name the subject you will study, such as French verbs, so you will recognize this stack later."
           >
             <input className={inputClass} name="title" required />
           </Field>

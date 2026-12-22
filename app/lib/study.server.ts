@@ -9,6 +9,7 @@ import {
   profile,
   review,
   stack,
+  stackClip,
   stackSetting,
   studyDay,
   studyDayStack,
@@ -294,6 +295,14 @@ export async function userCanStudyStack(
 export async function studyableStacks(userId: string) {
   const db = await getDb();
   const owned = await db.select().from(stack);
+  const [currentProfile] = await db
+    .select()
+    .from(profile)
+    .where(eq(profile.userId, userId))
+    .limit(1);
+  if (currentProfile?.role === "admin") {
+    return owned;
+  }
   const memberships = await db
     .select()
     .from(classMember)
@@ -307,11 +316,16 @@ export async function studyableStacks(userId: string) {
           .from(classStack)
           .where(inArray(classStack.classId, classIds));
   const assignedIds = new Set(assigned.map((row) => row.stackId));
+  const clips = await db
+    .select()
+    .from(stackClip)
+    .where(eq(stackClip.userId, userId));
+  const clippedIds = new Set(clips.map((row) => row.stackId));
   return owned.filter(
     (item) =>
       item.ownerId === userId ||
-      item.visibility === "public" ||
-      assignedIds.has(item.id),
+      assignedIds.has(item.id) ||
+      clippedIds.has(item.id),
   );
 }
 
